@@ -1,0 +1,90 @@
+#modal.plugDialog{width:min(1050px,96vw);max-height:95vh;padding:0;overflow:hidden;border:1px solid #4a4a50;border-radius:6px;background:#242429;box-shadow:0 25px 100px #0009}
+#modal.plugDialog>h2{height:44px;margin:0;padding-inline:17px;font-size:15px;border-bottom:1px solid #151518}
+#plugTabs{display:flex;gap:19px;align-items:stretch;padding:0 17px;height:37px;border-bottom:1px solid #151519;background:#202025}
+#plugTabs button,#plugCompare{gap:6px;padding:0 4px;border:0;border-radius:0;background:transparent;font-size:12px;color:#b7b7c2}
+#plugTabs button.selected{box-shadow:inset 0 -2px #f0594c;color:white}
+#plugTabs button:hover,#plugCompare:hover{color:#fff}
+#plugImport .ic{width:15px;height:15px}
+.plugBody{display:grid;grid-template-columns:23% minmax(0,1fr);height:clamp(324px,61vh,526px);border-bottom:1px solid #131318}
+#plugList,#plugContent,#plugSettings,.plugStage{min-width:0;min-height:0;overscroll-behavior:contain}
+#plugList{border-right:1px solid #151519;overflow:auto;background:#212125}
+#plugList button{display:flex;justify-content:flex-start;gap:11px;width:100%;align-items:center;height:65px;padding:8px 11px;border:0;border-radius:0;border-bottom:1px solid #19191d;border-left:3px solid transparent;background:#29292f;text-align:left}
+#plugList button:hover{background:#34343c}
+#plugList button.active{border-left-color:#f0594c;background:#3e3e46}
+#plugList span{flex:1;min-width:0;color:#f1f0f5}
+#plugList b,#plugList small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:450}
+#plugList button b{font-size:12.5px;line-height:1.65}
+#plugList button small{font-size:10.7px;color:#aaaab5;line-height:1.5}
+#plugList button>.ic{width:12px;height:12px;color:#90909c}
+.recipeSwatch{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:4px;color:#d6d6e9;background:#42424d}
+.recipeSwatch .ic{width:20px;height:20px}
+.sw-lemon,.sw-warm,.sw-idea{background:#503f28;color:#ffce66}
+.sw-mint,.sw-bloom,.sw-lift{background:#254f49;color:#91ecdc}
+.sw-ink,.sw-mono,.sw-hold,.sw-negative{background:#141419;color:#ececef}
+.sw-peach,.sw-shake,.sw-fringe{background:#5a303e;color:#ff9bbb}
+.sw-blue,.sw-impact,.sw-edgefade{background:#284660;color:#89cfff}
+#plugContent{display:grid;grid-template-columns:minmax(0,1fr) 37%}
+.plugStage{padding:16px 14px;overflow:auto}
+#plugFrame{aspect-ratio:16/9;width:100%;position:relative;overflow:hidden;background:#141419}
+#plugScreen{display:block;width:100%;height:100%}
+.plugProgress{height:2px;background:#464651}
+#plugBar{display:block;height:100%;background:#f49c65}
+.plugCompare{color:#a6a6b0;font-size:11px;margin-bottom:9px;height:29px}
+#plugCompare{font-size:11px;color:#e9b75e}
+#plugScene{background:#34343c;color:#e9e9ec;border:1px solid #17171b;font-size:11px;height:22px;margin-right:9px;min-width:0;padding:1px 6px}
+#plugContent.emptyPlugin{grid-template-columns:1fr}
+#plugContent.emptyPlugin .plugStage{display:grid;place-content:center;padding:36px}
+#plugContent.emptyPlugin .plugStage>:is(#plugFrame,.plugCompare,.plugProgress){display:none}
+#plugTitle{font-size:14px;margin:7px 0 4px;color:#f0f0f4}
+#modal #plugDesc,#modal #plugNotice{font-size:11.8px;color:#bfbfc8;line-height:1.65;margin:5px 0 9px}
+#plugSummary{display:flex;gap:7px;flex-wrap:wrap}
+#plugSummary span{font-size:11px;background:#333339;border:1px solid #18181c;border-radius:3px;padding:4px 7px;color:#dddde5}
+#plugSummary b{font:11px var(--num);color:#efbd6c}
+#plugSettings{padding:15px 14px;border-left:1px solid #151519;background:#28282e;overflow:auto}
+.plugSubject{display:flex;gap:7px;align-items:center;margin-bottom:10px;border-bottom:1px solid #19191e;font-size:12px;color:#f3f3f7;padding-bottom:12px}
+.plugSubject span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.plugSubject .ic{width:14px;height:14px;color:#efbc6a}
+.plugField,.plugCheck,.plugSave{display:flex;align-items:center;gap:8px;min-height:39px;font-size:11.5px;color:#cbcbd3}
+.plugField b{font-weight:450;width:52px;flex:none}
+.plugField output{width:46px;text-align:right;font:11px var(--num);color:#efd09b}
+.plugField select,.plugSave input{height:26px;color:#e2e2ea;min-width:0;flex:1;font-size:11.5px;border-radius:3px;padding-left:7px;background:#1b1b20;border:1px solid #121216}
+.plugField input[type=range]{flex:1;min-width:32px;width:76px}
+.plugCheck{gap:5px;min-height:28px}
+.plugCheck input{accent-color:#e65347}
+.plugSave{border-top:1px solid #1a1a1e;margin-top:9px;padding-top:10px}
+.plugSave button,#plugRemove{flex:none;padding:0;color:#eabe6f;font-size:11.5px}
+#modal #plugNotice{font-size:11.5px;color:#eec078;word-break:break-word;user-select:text}
+#plugAccept{font-size:12px;width:100%;margin:8px 0}
+.plugHint{color:#a6a6b1;padding:9px 16px 0;font-size:11.5px}
+#modal.plugDialog>.actions{margin:0;padding:12px 16px;gap:12px}
+#plugFoot{font-size:11px;color:#b8b8bf}
+@media(max-height:895px){
+ #plugList button[data-recipe]{height:clamp(47px,8.4vh,62px);padding-block:4px}
+ #modal #plugDesc{font-size:11.5px;line-height:1.54;margin:3px 0 7px}
+ .plugStage{padding-block:10px}
+ .plugCompare{margin-bottom:3px}
+}
+@media(max-height:710px){
+ .plugBody{height:clamp(300px,59vh,420px)}
+ #modal.plugDialog>h2{height:36px}
+ #plugTabs{height:33px}
+ #plugList button{padding:5px 7px}
+ #plugContent{grid-template-columns:minmax(0,1fr) 41%}
+ #plugSettings,.plugStage{padding:10px 11px}
+ .plugField,.plugSave{min-height:33px}
+ .plugSubject{margin-bottom:5px;padding-bottom:6px}
+ #modal.plugDialog>.actions{padding-block:9px}
+ .plugCompare{height:23px;margin-bottom:2px}
+ #plugTitle{margin-top:2px}
+ #plugFoot{display:none}
+}
+@media(max-width:1050px){
+ #plugList button{gap:6px;padding-inline:7px}
+ .recipeSwatch{width:30px;height:30px}
+ #mbPlugins span{display:none}
+ #projectBar button{font-size:11.5px;padding-inline:5px}
+}
+.fx-impact,.fx-lift{background:radial-gradient(ellipse at center,#ffe199,#986132 40%,#27202d 76%)}
+.fx-shake,.fx-fringe{background:repeating-linear-gradient(75deg,#eb4a61,#eb4a61 3px,#122033 4px,#122033 9px,#62d6ef 11px,#62d6ef 13px)}
+.fx-edgefade{background:radial-gradient(ellipse at center,#cce4ff,#1a232e 76%)}
+.fx-bloom{background:radial-gradient(ellipse at 60% 35%,#fff,#fdd4f7 18%,#a26cbc 37%,#413f6a 80%)}

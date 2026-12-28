@@ -1,0 +1,17 @@
+#assetPanel .binTools #showCues{padding-inline:6px;flex-shrink:0;color:#efbf76;gap:3px}
+#assetPanel .binTools #showCues .ic{width:14px;height:14px}
+#assetPanel .binTools{container-type:inline-size}
+@container (max-width:326px){#assetPanel .binTools #addAsset .ic,#assetPanel .binTools #importFx .ic,#assetPanel .binTools #showCues .ic{display:none}#assetPanel .binTools #addAsset,#assetPanel .binTools #importFx{font-size:12px;padding-inline:3px}}
+#modal.cueDialog{width:min(820px,94vw);max-width:94vw;padding:25px 29px;background:#222326;overflow:auto;max-height:94vh}
+#modal.cueDialog .cueNote{font-size:15px;color:#bdbdbf;margin:6px 0 24px}
+#modal .cueEntry{display:flex;align-items:center;gap:15px;height:67px;border-top:1px solid #3d3f43}
+.cueEntry>b{font-size:16px;min-width:88px}
+.cueEntry .cuePlay{background:#36383c;border-radius:50%;width:34px;height:34px;flex-shrink:0;padding:0}
+.cueWave{display:flex;flex:1;align-items:center;gap:3px;height:36px;overflow:hidden;margin-right:15px}
+.cueWave i{min-width:2px;flex:1;border-radius:2px;background:#969a9f}
+#modal .cueUse{background:transparent;border:1px solid #836a4c;color:#f4c777;font-size:14px}
+#modal .cueUse:hover,#modal .hearing .cuePlay,#modal .cuePlay:hover{background:#efbc70;color:#201f1e}
+#modal .cueEntry.hearing .cueWave i,#modal .cueEntry:hover .cueWave i{background:#efbd74}
+.cueBottom{display:flex;align-items:center;justify-content:space-between;color:#aaaeb3;border-top:1px solid #3d3f43;padding-top:20px;font-size:13px}
+@media(max-height:670px){#modal .cueEntry{height:55px}#modal.cueDialog .cueNote{margin-bottom:8px}}
+@media(max-width:680px){#modal .cueEntry{gap:9px}.cueWave{margin:0;gap:1px}.cueEntry>b{min-width:62px;font-size:14px}}

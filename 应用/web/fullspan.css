@@ -1,0 +1,90 @@
+/* Source ranges retain a common absolute time ruler at 100% to 200% UI scale. */
+#scopeHint{margin:3px 0 7px;font-size:11.5px;line-height:1.6;color:#c3c3cd}
+#spanModes{display:flex;align-items:center;margin:6px 0;background:#16161a;padding:2px;border:1px solid #111114;border-radius:4px}
+#spanModes button{background:transparent;flex:1;min-width:0;height:25px;font-size:12px;color:#a7a7b1;border:0;border-radius:2px}
+#spanModes button.selected{background:#414147;color:#fafafa;box-shadow:inset 0 1px #56565d}
+#spanModes button:hover:not(:disabled){color:#fff}
+#tasteRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0 9px;font-size:12px}
+#tasteRow label{color:#babac4}
+#spanTaste{min-width:0;width:100%;padding:2px 6px;height:26px;background:#19191e;color:#efeff2;border:1px solid #46464d;border-radius:3px;font:inherit}
+#spanTaste:disabled{opacity:.69}
+#spanWhy{padding:0 1px;font-size:11.5px;color:#f0c47a}
+#spanWhy:hover{color:#ffe0a4}
+#modal.whyDialog{width:min(590px,91vw)}
+.sourceWhy{margin:17px 0 5px;text-align:left;font-size:13px;color:#d5d5df}
+.sourceWhere{color:#eeca88;line-height:1.5}
+.sourceWhy h3{font-weight:500;font-size:13px;margin:20px 0 8px;color:#e9e9ee}
+.sourceWhy .whyNote{font-size:12px;color:#f8cf87}
+.sourceWhy>small{display:block;line-height:1.5;margin:15px 0 0;color:#abadb6;font-size:12px}
+.whyCounts{display:flex;flex-wrap:wrap;gap:6px 15px;color:#acadb8;font-size:12px}
+.whyCounts b{font-weight:500;color:#f4f4f7;margin-left:1px}
+.whySample{display:grid;grid-template-columns:96px minmax(0,1fr) 18px;gap:8px;padding:12px;margin:5px 0;width:100%;height:auto;align-items:center;text-align:left;background:#1a1a20;border:1px solid #393941;color:#eeeef2;line-height:1.6;border-radius:4px}
+.whySample:hover{background:#38383f;border-color:#52525a}
+.whySample small,.whySample span{display:block}
+.whySample span{white-space:normal;overflow-wrap:anywhere}
+.whySample time{font:13px var(--num);color:#f4c87d}
+.whySample small,.whySample span:not(:last-child){color:#b4b5bf;font-size:12px}
+@media(max-height:800px){#tasteRow{margin:3px 0 6px}#spanTaste{height:23px}}
+#spanModes button:disabled,#profiles button:disabled{opacity:.48;cursor:default}
+#reviewPage.continuous #reelPool .sidehead{border-bottom:1px solid #141417}
+#reviewPage.continuous #rangeList{background:#222227}
+.spanCard{display:flex;justify-content:flex-start;align-items:center;gap:11px;width:100%;padding:14px 11px 14px 12px;min-height:78px;color:#e6e6ec;border-radius:0;border:0;border-bottom:1px solid #151519;background:#26262b;border-left:3px solid transparent;text-align:left}
+.spanCard:hover{background:#333339}
+.spanCard.selected{background:#3a393f;border-left-color:#fb554b}
+.spanStill{position:relative;width:clamp(82px,7.1vw,148px);aspect-ratio:16/9;display:grid;place-items:center;background:#151519;color:#898993;flex:none;overflow:hidden;border-radius:2px}
+.spanStill img{width:100%;height:100%;object-fit:cover}
+.spanStill b{position:absolute;left:0;top:0;background:#101014df;font-size:10px;line-height:16px;font-weight:450;padding:0 5px;color:#e5e5e8;border-bottom-right-radius:2px}
+.spanCard.selected .spanStill b{background:#f7c259;color:#2d2110}
+.spanCard.selected .spanStill{outline:1px solid #daa644;outline-offset:1px}
+.spanBrief{display:flex;min-width:0;flex:1;flex-direction:column;align-items:stretch;gap:4px;line-height:1.4}
+.spanBrief strong,.spanBrief small,.spanCue span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spanBrief strong{font-size:12.5px;font-weight:500;color:#efeff4}
+.spanBrief time,.spanCue time{font:11.5px/1.35 var(--num);color:#c8c8d2;white-space:nowrap}
+.spanBrief small{font-size:11px;color:#aeafb9}
+.spanCard.selected time{color:#ffd685}
+.spanRadio{flex:none;width:13px;height:13px;border-radius:50%;border:1px solid #85848d;position:relative}
+.spanCard.selected .spanRadio{border-color:#f7c259}
+.spanCard.selected .spanRadio:before{content:"";position:absolute;inset:2px;border-radius:50%;background:#f7c259}
+.spanInfo{display:flex;align-items:center;justify-content:space-between;padding:12px 13px 8px;background:#202025;color:#c7c7cf;border-bottom:1px solid #121216}
+.spanInfo b{font-weight:500;font-size:12px}
+.spanInfo span{font-size:10.5px;color:#a4a4af}
+.spanCue{display:flex;gap:2px;padding:1px 6px 1px 3px;align-items:center;border-bottom:1px solid #1d1d22}
+.spanCue:nth-child(odd){background:#27272c}
+.spanCue:hover,.spanCue:focus-within{background:#37373e}
+.spanCue button[data-jump]{background:transparent;display:flex;justify-content:flex-start;align-items:center;flex:1;min-width:0;gap:11px;padding:0 3px 0 9px;border:0;height:36px}
+.spanCue span{font-size:11.8px;color:#dedee4}
+.spanCue time{flex:none;color:#dfbd7d}
+.spanCue button.iconbtn{width:22px;color:#a4a4ae}
+#spanCueName{height:32px;background:#18181d;color:#e8e8ef;width:100%;padding:0 8px;border-radius:3px;border:1px solid #4a4a51}
+#reviewPage.continuous #scopeBar{height:6px}
+#reviewPage.continuous #scopeBar div{background:#efbf61}
+#reviewPage.continuous #scopeBar,#reviewPage.continuous #rangeStage{user-select:none}
+#reviewPage.continuous #rngTiming{justify-content:center}
+#reviewPage.continuous #rngTiming span{font:clamp(11px,.91vw,14px)/1.5 var(--num);white-space:nowrap;color:#f4d495}
+#reviewPage.continuous #allStarCount{font:11px var(--num);white-space:nowrap}
+#reviewPage.continuous #reelAction{gap:5px;padding-inline:8px}
+#reviewPage.continuous #reelAction button{padding-inline:3px}
+@media(max-width:1239px){
+ .spanCard{gap:7px;padding:11px 7px}
+ .spanStill{width:71px}.spanBrief time{font-size:10.5px}
+ .spanBrief strong,.spanCue span{font-size:11.5px}
+ .spanBrief small{font-size:10.5px}
+ .spanCue button[data-jump]{height:33px;gap:8px;padding-left:5px}
+ .spanCue time{font-size:10.5px}
+ #reviewPage.continuous #allStarCount{font-size:10px}
+ #reviewPage.continuous #reelMonitor .inspectorTitle{grid-template-columns:104px minmax(20px,1fr) 90px}
+ #reviewPage.continuous #reelModes button{padding-inline:5px}
+}
+@media(max-width:1059px){.spanRadio{display:none}.spanCard{gap:7px;min-height:70px}.spanStill{width:65px}}
+@media(max-height:790px){
+ #spanModes{margin-top:3px}
+ #spanModes button{height:21px;font-size:11px}
+ .reelConfig .scopeGroup{padding-top:7px;padding-bottom:7px}
+ #reviewPage.continuous .rangeSum{margin:6px 0 4px}
+ #reviewPage.continuous #reelAction{padding-block:6px}
+ #reviewPage.continuous #scopeDetail{line-height:1.45}
+ #reviewPage.continuous #rngTiming{padding-block:3px}
+ #reviewPage.continuous #focusRange{padding-top:6px}
+ .spanCard{min-height:70px;padding-block:9px}
+ #scopeHint{line-height:1.4;font-size:11px;margin-bottom:3px}
+}

@@ -1,0 +1,91 @@
+/* 跨软件接剪 */
+#projectBar #locatePackage{margin-left:9px;gap:7px;font-size:12px;height:27px;color:#c8c8cf}
+#projectBar #locatePackage .ic,#editTools #exchangeNow .ic,#multiDesk #mTabs #mbExchange .ic{color:#efc774}
+#modal #exchangeBoard{margin-top:3px;border-top:1px solid #424248;border-radius:0 0 3px 3px;color:#f6d083}
+#modal .exJump{display:flex;align-items:center;gap:10px;background:#222226;border:1px solid #48454a;border-radius:4px;width:100%;text-align:left;font-size:13px;padding:8px 12px;height:auto;margin-top:12px;white-space:normal}
+#modal .exJump:hover{background:#353239;border-color:#89754b}
+.exJump .ic{color:#eec578;width:17px;height:17px}
+.exJump span{flex:1}
+.exJump b{display:block;font-size:11px;font-weight:400;color:#afafb9;margin-top:2px}
+#modal.exDialog{width:min(780px,96vw);max-height:95vh;padding:17px 21px 18px;overflow-y:auto}
+#modal.exDialog h2{padding-bottom:10px}
+.exDialog h2>.ic{color:#f2c56b}
+.exDialog .grow{flex:1}
+.exSource,.exRow,.exTick,.exTargets button,#exStats,#exSamples div,.exFile,.exFileName{display:flex;align-items:center}
+.exSource{gap:9px;padding:9px 0;font-size:12px;color:#ccced5}
+.exSource b{font-weight:500;font-size:11px;padding:2px 7px;border:1px solid #605641;background:#37342e;color:#f1cf8a;border-radius:3px}
+.exSource span,.exFileName b,.exFileName small,#exSamples div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.exSource span{flex:1}
+#modal .exSource button{font-size:12px;height:25px;gap:6px;color:#b8bbc4;padding:0 6px}
+#modal .exSource button:hover{color:#fff}
+.exTargets{display:grid;background:#1c1c20;border:1px solid #141417;border-radius:5px;padding:3px;gap:3px;grid-template-columns:1fr 1.34fr 1fr 1fr 1fr}
+.exTargets button{justify-content:center;gap:8px;height:35px;font-size:13px;color:#b4b5bd;border-radius:3px}
+.exTargets button b{font-size:11px;font-family:'Segoe UI','Microsoft YaHei UI',sans-serif;display:grid;place-items:center;height:20px;width:20px;border-radius:4px;border:1px solid #ffffff35;font-weight:650;background:#0002}
+.exTargets .ic{width:19px;height:19px}
+.exTargets button:hover{color:white;background:#2a2a30}
+.exTargets button[aria-pressed=true]{background:#3b3832;box-shadow:inset 0 -2px #efbb60;color:#ffe0a2}
+.exTargets button[aria-pressed=true] b{border-color:#b29055}
+.exGrid{display:grid;margin-top:15px;gap:20px;grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr)}
+.exConfig{min-width:0}
+.exRow{font-size:12px;gap:10px;min-height:36px;color:#d0d0d7}
+.exRow span{width:71px}
+#modal .exRow select{height:28px;min-width:0;margin:0;font-size:12px;flex:1;background:#1c1c20;color:#e2e3ea;border:1px solid #42424b;padding:0 6px}
+#modal .exRow select:focus{border-color:#d4aa5c}
+.exOptions{margin-top:8px;border-top:1px solid #414149;padding:9px 0 0}
+.exTick{font-size:12px;gap:9px;min-height:25px;cursor:pointer;color:#d2d3dc}
+.exTick input{width:14px;height:14px;margin:0 0 0 2px;accent-color:#eac06c;cursor:pointer}
+#modal p.exHint{font-size:12px;margin:8px 0 0;line-height:1.65;color:#afb0bb}
+.exPreview{min-width:0;display:flex;flex-direction:column;background:#1c1c20;border:1px solid #131317;border-radius:4px;padding:12px 15px}
+#exStats{font-size:12px;flex-wrap:wrap;gap:4px 11px;color:#c2c4cc;font-variant-numeric:tabular-nums;min-height:28px}
+#exStats strong{font-size:18px;font-weight:550;color:#f7f7f9}
+#exSamples{border-top:1px solid #36363d;padding-top:6px;margin-top:7px}
+#exSamples div{min-height:24px;gap:8px;font-size:12px;color:#d0d1db}
+#exSamples div span{flex:1}
+#exSamples small{color:#a3a6b2;font-size:11px;font-variant-numeric:tabular-nums}
+#exSamples .ic{width:14px;height:14px;flex:none;color:#8fb1ce}
+#exSamples div.exMore{color:#878a98;padding-left:22px}
+#exFiles{font-size:12px;color:#c6c7d0;margin:6px 0 11px}
+.exTips{margin-top:auto;border-left:2px solid #cfab66;padding:1px 0 1px 10px}
+.exTips b{font-weight:500;font-size:12px;color:#efc779}
+#modal .exTips p{font-size:12px;line-height:1.6;margin:3px 0 0;color:#c3c5cf}
+#modal.exDialog .actions{margin-top:16px}
+#modal.exDone{width:min(610px,96vw)}
+.exDone .exTargets{margin-bottom:10px;grid-template-columns:.95fr 1.48fr 1.12fr 1fr 1fr}
+.exDone .exTargets button{height:30px;font-size:12px;gap:5px;padding:0 4px}
+.exDone .exTargets button b{font-size:10px;width:17px;height:17px}
+.exDone:has([data-ex=any][aria-pressed=true]) .exFile{padding:5px 0}
+#modal.exDone h2>.ic{color:#6dc6a1}
+.exDoneTop{margin:11px 0;color:#d6d7e1;font-size:13px;font-variant-numeric:tabular-nums}
+.exFileBox{padding:0 11px;background:#1c1c21;border:1px solid #141417;border-radius:4px;margin-bottom:14px}
+.exFile{gap:9px;padding:8px 0}
+.exFile+.exFile{border-top:1px solid #35353d}
+.exFileName{flex:1;gap:10px;min-width:0}
+.exFileName .ic{color:#9cbdda;width:19px;height:19px;flex:none}
+.exFileName div{min-width:0}
+.exFileName b,.exFileName small{display:block;font-size:13px;font-weight:500}
+.exFileName small{color:#a8aab7;margin-top:1px;font-weight:400;font-size:11px}
+.exFile button{background:#303038;border-radius:3px;color:#e1e3eb;font-size:12px;gap:6px;padding:0 11px;height:28px}
+.exFile button:hover{background:#41414a;color:#fff}
+.exFile .exDrag{cursor:grab;background:#353129;border:1px solid #63553b;color:#f1cb84;touch-action:none}
+.exFile .exDrag:active{cursor:grabbing}
+.exFile .exDrag:hover{background:#504432;color:#ffe0a0}
+.exFile button .ic{width:15px;height:15px}
+#modal .exPath{font-size:11px;color:#a6a8b5;user-select:text;line-height:1.5}
+@media(max-width:1290px){#editTools #exchangeNow span{display:none}}
+@media(max-width:1060px){#multiDesk #mTabs #mbExchange span{display:none}#multiDesk #mTabs #mbExchange{padding-inline:5px}}
+@media(max-height:665px){
+ #modal.exDialog{padding:11px 17px;max-height:97vh}
+ #modal.exDialog h2{padding-bottom:5px}
+ .exSource{padding:5px 0}
+ .exGrid{margin-top:9px}
+ .exTargets button{height:30px}
+ .exRow{min-height:31px}
+ .exOptions{padding-top:5px;margin-top:6px}
+ .exTick{min-height:21px}
+ .exPreview{padding:8px 12px}
+ #exSamples div{min-height:21px}
+ #modal.exDialog .actions{margin-top:10px}
+ .exFile{padding:5px 0}
+ .exFileBox{margin-bottom:9px}
+ #modal .exJump{padding-block:5px;margin-top:7px}
+}

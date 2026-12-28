@@ -1,0 +1,100 @@
+/* Edit page. The source viewer shares the timeline proxy, with its own playhead. */
+:root{--binWidth:clamp(257px,24.35vw,534px);--trackWidth:clamp(146px,12.8vw,258px)}
+#studio.tallPool:not(.no-pool)>#leftPanel{grid-row:1/3}
+#studio.tallPool:not(.no-pool)>#editor{grid-column:2/-1}
+#studio.dual{grid-template-columns:var(--binWidth) repeat(2,minmax(0,1fr))}
+#studio.dual.no-pool{grid-template-columns:0 repeat(2,minmax(0,1fr))}
+#studio.dual .center{grid-column:3}
+#sourceDesk{grid-column:2;grid-row:1;overflow:hidden;min-height:0}
+#sourceDesk .inspectorTitle{display:grid;grid-template-columns:1fr minmax(80px,2.2fr) 1fr}
+#sourceTC{font:12px var(--num);text-align:right;letter-spacing:0}
+#sourceName{text-align:center;font-size:12px}
+.sourceTag{display:flex;align-items:center;gap:6px;color:#b7b7bd;font-size:11px}
+.sourceTag .ic{width:15px;height:15px}
+#sourceFrame{display:block;min-height:0;flex:1;width:100%;height:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#121215}
+#sourceFrame:hover{background:#121215}
+#raw{display:block;object-fit:contain;width:100%;height:100%}
+#rawSeek{width:100%;height:12px;outline:none}
+#rawSeek::-webkit-slider-runnable-track{background:linear-gradient(to right,#86868d var(--pos,0%),#45454c var(--pos,0%));height:2px}
+#rawSeek::-webkit-slider-thumb{width:3px;height:10px;background:#f05049;border-radius:0;margin-top:-4px;box-shadow:0 1px 1px #151518}
+#rawControls{display:grid;grid-template-columns:1fr auto 1fr;padding:0 7px;height:31px;align-items:center;gap:0;background:#242428}
+#rawControls .tools{gap:2px;margin:0}
+#rawControls .iconbtn{width:25px;height:25px}
+#rawControls .iconbtn .ic{width:14px;height:14px;stroke-width:1.4}
+#rawDur{font:11px var(--num);color:#c5c5ce}
+#rawControls #rawMark{justify-self:end;color:#e2c17b}
+#rawControls #rawMark .ic,#rawControls #rawPlay .ic,#rawControls #rawFollow .ic{height:17px;width:17px}
+#rawControls #rawFollow{color:#787882}
+#rawControls #rawFollow.lit{color:#eeeef1}
+#rawControls .iconbtn:hover{color:white}
+.barSide .layoutButton{padding:0;width:28px;gap:0;flex:none}
+.barSide .layoutButton .ic{width:18px;height:18px}
+#longPool{margin-right:2px}#twoViews{margin-right:4px}
+#studio.dual #duration,#studio.dual .slash{display:none}
+#studio.dual #controls .monitorRight,#studio.dual #controls .tools{gap:0}
+#studio.dual #controls .tools .iconbtn,#studio.dual #rawControls .iconbtn{width:23px}
+#studio.dual #controls .monitorRight .iconbtn{width:22px}
+#trackShelf .trackHead{container-type:size;gap:7px;padding-inline:10px}
+.trackHead>small,.trackHead>.ic{display:none}
+.trackHead>.ic{width:14px;height:14px;color:#a5a5ad}
+#trackShelf .trackHead:has(>small){padding-top:0}
+.trackHead>.trackTitle,.trackHead>.solo{flex:none}
+.trackHead .trackTitle{background:#2c2225;border-color:#b34338;color:#eeeeef}
+.trackHead .trackTitle.chosen{background:#532c27;border-color:#f45b4c}
+.trackHead:has(small)>small{font-size:10.5px;color:#a4a4aa}
+@container (min-height:49px) and (min-width:123px) {
+  .trackHead>small{display:inline-block;position:absolute;right:10px;bottom:5px}
+  .trackHead:has(small)>span{position:absolute;left:11px;bottom:5px;color:#ceced4;font-size:11.5px}
+  .trackHead:has(small)>.trackTitle,.trackHead:has(small)>.solo,.trackHead:has(small)>.ic{transform:translateY(-9px)}
+  .trackHead:has(small)>.trackTitle{margin-right:auto}
+  .trackHead>.ic{display:block}
+}
+@container (min-height:68px) and (min-width:123px){
+  .trackHead:has(small)>small,.trackHead:has(small)>span{bottom:10px}
+  .trackHead:has(small)>.trackTitle,.trackHead:has(small)>.solo,.trackHead:has(small)>.ic{transform:translateY(-13px)}
+}
+@media(min-width:1280px) and (min-height:740px) {
+  #studio{--deskHeight:clamp(296px,40vh,570px)}
+  #trackShelf{grid-template-rows:28px .68fr 1.57fr 1.15fr 1.15fr}
+}
+@media(min-width:1580px) {
+  #studio.tallPool:not(.no-pool) #trimTools .trimCore{gap:8px}
+  #trackShelf .trackHead{padding-inline:15px;gap:10px}
+  #trackShelf .trackHead small{right:15px;font-size:11px}
+  #trackShelf .trackHead>span{left:15px}
+  #rawControls .tools{gap:3px}
+}
+@media(max-width:1370px){
+  #studio.tallPool:not(.no-pool) #timeZoom{width:65px}
+  #studio.tallPool:not(.no-pool) #trimTools .separator{margin-inline:3px}
+  #studio.tallPool:not(.no-pool) #trimTools .trimCore{gap:3px}
+  #studio.tallPool:not(.no-pool) #trimTools .toolgrp{gap:2px}
+}
+@media(max-width:1239px){
+  #studio.tallPool:not(.no-pool) #trimTools #startHere span,#studio.tallPool:not(.no-pool) #trimTools #endHere span{display:none}
+  #studio.tallPool:not(.no-pool) #trimTools{grid-template-columns:minmax(90px,1fr) auto minmax(105px,1fr);gap:5px}
+  #studio.tallPool:not(.no-pool) #timeZoom{width:58px}
+  #trackShelf .trackHead{padding:0 7px;gap:5px}
+  .barSide button,#export,#new{padding-inline:6px;gap:4px}
+}
+@media(max-width:1099px){
+  :root{--binWidth:25vw;--trackWidth:141px}
+  #studio.tallPool:not(.no-pool) #trimTools{padding:0 5px}
+  #studio.tallPool:not(.no-pool) #timeZoom{width:43px}
+  #studio.tallPool:not(.no-pool) #trimTools .separator{margin-inline:1px}
+  .barSide{gap:1px}
+  #editTools{grid-template-columns:1fr 19% 1fr}
+  .barSide button,#export,#new{padding-inline:4px;gap:3px}
+  #longPool,#twoViews{width:22px;margin-right:1px}
+}
+@media(max-width:985px){
+  #trimTools .leftTools .separator,#trimTools .trimCore .separator{display:none}
+  #studio.tallPool:not(.no-pool) #trimTools .iconbtn{width:22px}
+  #studio.tallPool:not(.no-pool) #trimTools .flat{padding:0 3px}
+  #trimTools .leftTools,#trimTools .rightTools{gap:1px}
+}
+@media(max-height:760px){
+  #rawControls{height:28px}
+}
+.zoomed #studio .center{grid-column:1;grid-row:1}
+.zoomed #sourceDesk{display:none}

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' https://media.diandeng.local https://assets.diandeng.local; img-src 'self' data: https://media.diandeng.local https://assets.diandeng.local; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>点灯 · 直播切片</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="extra.css">
+  <script defer src="icons.js"></script>
+  <script defer src="bridge.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="timeline.js"></script>
+  <script defer src="actions.js"></script>
+  <link rel="stylesheet" href="edit.css">
+  <link rel="stylesheet" href="viewers.css">
+  <script defer src="workspace.js"></script>
+  <link rel="stylesheet" href="review.css">
+  <script defer src="review.js"></script>
+  <script defer src="reel.js"></script>
+  <link rel="stylesheet" href="fullspan.css">
+  <script defer src="fullspan.js"></script>
+  <link rel="stylesheet" href="library.css">
+  <script defer src="library.js"></script>
+  <script defer src="monitor.js"></script>
+  <script defer src="color.js"></script>
+  <link rel="stylesheet" href="multi.css">
+  <link rel="stylesheet" href="exchange.css">
+  <script defer src="multi-model.js"></script>
+  <script defer src="multi-player.js"></script>
+  <script defer src="multi-rail.js"></script>
+  <script defer src="multi-controls.js"></script>
+  <script defer src="multi-desk.js"></script>
+  <script defer src="multi-source.js"></script>
+  <script defer src="multi-deliver.js"></script>
+  <script defer src="multi-text.js"></script>
+  <script defer src="multi-tools.js"></script>
+  <script defer src="multi-edit.js"></script>
+  <script defer src="exchange.js"></script>
+  <link rel="stylesheet" href="livecc.css">
+  <link rel="stylesheet" href="plugins.css">
+  <script defer src="livecc.js"></script>
+  <script defer src="recipes.js"></script>
+  <script defer src="plugins.js"></script>
+  <script defer src="digest-core.js"></script>
+  <script defer src="digest.js"></script>
+  <link rel="stylesheet" href="digest.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="compare-core.js"></script>
+  <script defer src="compare.js"></script>
+  <link rel="stylesheet" href="compare.css">
+  <link rel="stylesheet" href="cuepanel.css">
+  <script defer src="cuepanel.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header id="top">
+      <div id="menuBar" class="row">
+        <button type="button" id="brand" class="brand" title="项目管理器"><span class="brandmark"></span>点灯</button>
+        <button data-menu="file">文件</button><button data-menu="edit">编辑</button><button data-menu="mark">标记</button>
+        <button data-menu="view">视图</button><button data-menu="play">播放</button><button data-menu="workspace">工作区</button>
+        <button type="button" id="help" title="使用帮助">帮助</button>
+        <button id="digestOpen" type="button" title="浏览整场回放的重点与出处 · Ctrl+Shift+D"><i data-i="lamp"></i>全场提要</button>
+        <button id="fcOpen" type="button" title="比较整场回放的多段合辑和连续选段"><i data-i="cutPage"></i>选段对照</button>
+        <span id="saveLabel"></span>
+      </div>
+      <span id="homehead" hidden>直播切片</span>
+      <nav id="editTools" hidden>
+        <div class="barSide">
+          <button id="longPool" title="展开或缩回媒体池高度" class="layoutButton"><i data-i="longPool"></i></button>
+          <button id="poolToggle" title="显示或隐藏高光媒体池" class="lit"><i data-i="bin"></i>高光</button>
+          <button id="assetToggle" title="打开素材库 · 导入视频、音频、图片、特效和 LUT"><i data-i="library"></i>素材库</button>
+          <button id="indexToggle" title="查看高光标记列表"><i data-i="table"></i>索引</button>
+          <button id="studioPlugins" title="套用剪辑模板或效果插件"><i data-i="fx"></i><span>模板与插件</span></button>
+          <button id="rangeHome" title="整场打灯、初剪和细切"><i data-i="tag"></i>初剪</button>
+          <button id="reviewListBtn" class="reviewOnly lit"><i data-i="table"></i>标记索引</button>
+          <button id="reviewOnlyStar" class="reviewOnly" title="只显示选中的章节"><i data-i="check"></i>只看已选</button>
+          <button id="openText" title="搜索整场台词  Ctrl+F"><i data-i="transcript"></i>台词搜索</button>
+          <button id="new" title="导入新回放  Ctrl+O"><i data-i="import"></i>导入回放</button>
+        </div>
+        <button type="button" class="projectname" id="projectname" hidden title="切换回放"><span id="filename"></span><i data-i="down"></i></button>
+        <div class="barSide end">
+            <button id="exchangeNow" title="跨软件接剪 · PR、达芬奇、剪映、必剪　 Ctrl+Shift+E"><i data-i="multi"></i><span>跨软件接剪</span></button>
+          <button class="reviewOnly" id="reviewCSV" title="导出当前档位的原片入点、出点和理由"><i data-i="send"></i>导出标记</button>
+          <button class="reviewOnly" id="reviewSideBtn"><i data-i="inspect"></i>打灯设置</button>
+          <button class="reviewOnly" id="reviewFinish"><i data-i="send"></i>导出交接视频</button>
+          <button id="twoViews" title="切换双监看器" class="layoutButton"><i data-i="twoViews"></i></button>
+          <button id="export"><i data-i="send"></i>快速导出</button>
+          <button id="mixerToggle" title="调节原声和音乐"><i data-i="mixer"></i>混音器</button>
+          <button id="inspectToggle" class="lit" title="显示或隐藏检查器"><i data-i="inspect"></i>检查器</button>
+        </div>
+      </nav>
+      <div id="menuPopup" hidden></div>
+    </header>
+    <main id="home" hidden>
+      <div class="projects">
+        <div id="projectBar" class="row"><i data-i="database"></i><b>项目管理器</b><button id="homeAssets" class="flat" title="素材库 · 可以先导入和整理素材  Ctrl+I"><i data-i="library"></i><span>素材库</span></button><button class="flat" id="homePlugins" title="管理本地模板和效果插件"><i data-i="fx"></i><span>模板与插件</span></button><button class="flat" id="locatePackage" title="接剪包搬到新位置后重新生成 XML"><i data-i="join"></i><span>重新定位接剪包</span></button><div class="grow"></div><button id="emptyCache" class="textbtn">清理预览缓存</button></div>
+        <div id="libraryManager" hidden><div id="assetHomeSlot"></div><div id="homeSource"></div></div>
+        <div class="projectsBody">
+          <div id="localShelf">
+            <h3>项目库</h3>
+            <div><i data-i="desktop"></i>本地项目</div>
+            <p><i data-i="lock"></i> 本机分析<br>无需登录或 API Key</p>
+          </div>
+          <div class="shelf">
+            <div class="row shelfHead"><i data-i="folder"></i>直播回放<div class="grow"></div><span>按最近打开排序</span></div>
+            <div class="shelfItems">
+              <button id="import" class="newProject"><div><i data-i="plus"></i></div><span>导入直播回放</span></button>
+              <div id="history"></div>
+            </div>
+            <div class="emptyProject" id="firstHelp"><i data-i="addlamp"></i><h2>拖入一场直播回放</h2><p>从整场直播找出连续 20 分钟，保留前因和后续反应。可继续剪辑或导出横屏视频。</p><small>支持 MP4、MKV、FLV、MOV、TS 等格式</small></div>
+          </div>
+        </div>
+        <div class="projectsFoot row"><span><span class="brandmark"></span>点灯　·　直播切片</span><div class="grow"></div><button class="secondary" id="homeHelp">使用帮助</button><button class="primary" id="homeImport">导入回放</button></div>
+      </div>
+    </main>
+    <main id="studio" hidden>
+      <aside class="left panel" id="leftPanel">
+        <div class="sidehead">
+          <button class="iconbtn small" title="显示或隐藏素材箱列表" id="binToggle"><i data-i="tree"></i></button>
+          <h2 id="poolTitle">高光片段</h2><span id="count"></span><div class="grow"></div>
+          <button class="iconbtn small lit" title="缩略图" id="grid"><i data-i="grid"></i></button>
+          <button class="iconbtn small" title="列表" id="list"><i data-i="table"></i></button><div class="separator"></div>
+          <button class="iconbtn small" title="搜索字幕  Ctrl+F" id="find"><i data-i="search"></i></button>
+          <button class="iconbtn small" title="切换排序" id="sort"><i data-i="sort"></i></button>
+        </div>
+        <div id="poolBody">
+          <div id="binTree">
+            <div class="binRoot"><i data-i="down"></i><i data-i="folder"></i>主素材箱</div>
+            <div id="listModes">
+              <button data-mode="all" class="active"><i data-i="folder"></i>全部高光</button>
+              <button data-mode="star"><i data-i="star"></i>收藏 <span id="starCount"></span></button>
+              <button data-mode="hand"><i data-i="lamp"></i>手动标记</button>
+            </div>
+          </div>
+          <div id="poolMain">
+            <div id="searchBox" hidden><i data-i="search"></i><input id="query" placeholder="搜标题或整场台词" maxlength="48"><button class="iconbtn small" id="stopFind" title="退出搜索"><i data-i="x"></i></button></div>
+            <div id="lights" class="gridView"></div>
+            <div id="results" hidden></div>
+          </div>
+        </div>
+        <div class="muted listFoot" id="listFooter"></div>
+        <section id="assetPanel" hidden>
+          <div class="binTop row">
+            <button class="iconbtn small" id="treeBtn" title="折叠素材夹"><i data-i="longPool"></i></button>
+            <b>素材库</b><span id="assetCount"></span><div class="grow"></div>
+            <button id="addBin" class="iconbtn small" title="新建素材夹"><i data-i="folderadd"></i></button>
+            <button id="gridAsset" class="iconbtn small active" title="缩略图"><i data-i="grid"></i></button>
+            <button id="listAsset" class="iconbtn small" title="列表"><i data-i="list"></i></button>
+            <button id="closeAsset" class="iconbtn small" title="返回高光"><i data-i="x"></i></button>
+          </div>
+          <div class="binTools row">
+            <button id="addAsset" class="flat" title="从本地导入，可多选  Ctrl+I"><i data-i="import"></i>导入素材</button>
+            <button id="importFx" class="flat" title="导入特效视频、透明动画、预设和 LUT"><i data-i="fx"></i>导入特效</button>
+            <div class="grow"></div><button id="showCues" class="flat" type="button" title="试听并添加内置短音效"><i data-i="volume"></i>音效</button><button class="iconbtn small" id="findAsset" title="搜索素材"><i data-i="search"></i></button>
+          </div>
+          <div id="assetSearchRow" class="row" hidden><i data-i="search"></i><input id="assetSearch" placeholder="搜索素材名称或格式" maxlength="80"><button class="iconbtn small" id="endAssetSearch"><i data-i="x"></i></button></div>
+          <div id="assetBank">
+            <div id="assetFolders"></div>
+            <div id="assetLeaf"><div id="assetGrid"></div></div>
+          </div>
+          <div id="assetMeta"></div>
+          <div class="binFoot row"><button id="assetOptions" title="素材选项" class="iconbtn"><i data-i="more"></i></button><button id="previewAsset" class="flat"><i data-i="play"></i>预览</button><div class="grow"></div><button id="putAsset" class="flat"><i data-i="plus"></i>加入时间线</button></div>
+        </section>
+      </aside>
+      <section class="panel" id="sourceDesk" hidden>
+        <div class="row inspectorTitle">
+          <div class="sourceTag"><i data-i="movie"></i>源片</div><span id="sourceName"></span><span id="sourceTC" class="number"></span>
+        </div>
+        <button id="sourceFrame" title="播放或暂停源片"><video id="raw" playsinline preload="auto"></video></button>
+        <div class="viewerRail"><input type="range" id="rawSeek" min="0" max="1000" step=".1" value="0" aria-label="源片进度"></div>
+        <div class="row" id="rawControls">
+          <span id="rawDur" class="number"></span>
+          <div class="row tools">
+            <button class="iconbtn" id="rawStart" title="回到片头"><i data-i="prev"></i></button>
+            <button class="iconbtn" id="rawBack" title="源片后退一帧"><i data-i="reverse"></i></button>
+            <button class="iconbtn" id="rawStop" title="停止并回到开头"><i data-i="stop"></i></button>
+            <button class="iconbtn" id="rawPlay" title="播放或暂停源片"><i data-i="play"></i></button>
+            <button class="iconbtn" id="rawForward" title="源片前进一帧"><i data-i="step"></i></button>
+            <button class="iconbtn" id="rawEnd" title="移动到片尾"><i data-i="next"></i></button>
+            <button class="iconbtn" id="rawFollow" title="让源片在时间线暂停时跟随定位"><i data-i="chain"></i></button>
+          </div>
+          <button id="rawMark" class="iconbtn" title="标记源片当前位置"><i data-i="lamp"></i></button>
+        </div>
+      </section>
+      <section class="center panel">
+        <div id="playerHead" class="row">
+          <div class="tabs sm" id="viewModes"><button data-view="source">源片</button><button data-view="draft" class="active">时间线</button></div>
+          <div class="titleCenter">
+            <input type="text" value="" aria-label="片段名称" maxlength="48" id="clipTitle" title="点击改标题">
+            <button id="rename" class="iconbtn small" title="改标题"><i data-i="edit"></i></button>
+          </div>
+          <div class="row viewTime"><span class="number" id="viewerCode">00:00:00:00</span>
+          <button class="iconbtn small" id="star" title="收藏这盏灯  F"><i data-i="star"></i></button></div>
+        </div>
+        <div class="player" id="player">
+          <div id="screen">
+            <div id="cropView"><video id="video" crossorigin="anonymous" preload="auto" playsinline></video></div>
+            <canvas id="composite" hidden></canvas>
+            <div id="sub" hidden><b></b></div>
+            <div id="visualMove" hidden><div id="moveBox"><b></b><b></b><b></b><b></b></div><span id="pickSpot" hidden></span></div>
+          </div>
+          <button class="playOverlay" aria-label="播放" id="playOverlay"><i data-i="play"></i></button>
+          <div class="loader" id="loader" hidden><span class="spinner"></span><span id="waitText">准备预览</span></div>
+          <div id="playError" hidden></div>
+          <audio id="music" preload="auto" loop></audio>
+        </div>
+        <div class="viewerRail"><input type="range" id="seekViewer" aria-label="监看器进度" value="0" min="0" max="1000" step=".1"></div>
+        <div id="controls" class="row">
+          <div class="row playerPosition"><span id="clock" class="number">00:00.0</span><span class="slash">/</span><span id="duration" class="number">00:00.0</span></div>
+          <div class="tools row">
+            <button class="iconbtn" id="prev" title="上一段  ↑"><i data-i="prev"></i></button>
+            <button class="iconbtn" id="backOne" title="后退一帧  ←"><i data-i="reverse"></i></button>
+            <button class="iconbtn" id="stop" title="停止并回到开头  K"><i data-i="stop"></i></button>
+            <button class="iconbtn playbtn" id="play" title="播放 / 暂停  空格"><i data-i="play"></i></button>
+            <button class="iconbtn" id="aheadOne" title="前进一帧  →"><i data-i="step"></i></button>
+            <button class="iconbtn" id="next" title="下一段  ↓"><i data-i="next"></i></button>
+            <button class="iconbtn" id="loopPlay" title="循环播放当前切片"><i data-i="loop"></i></button>
+          </div>
+          <div class="row monitorRight">
+            <button id="enableMove" class="iconbtn" title="在画面上拖动、缩放选中素材或主画面"><i data-i="expandView"></i></button>
+            <button id="jump" class="iconbtn" title="从高光前两秒开始播放  J"><i data-i="lamp"></i></button>
+            <button class="iconbtn" id="mute" title="监看静音  M"><i data-i="volume"></i></button>
+            <button class="iconbtn" id="zoom" title="放大监看器"><i data-i="maximize"></i></button>
+          </div>
+        </div>
+      </section>
+      <aside class="right panel" id="inspector">
+        <div class="row inspectorTitle"><i data-i="movie"></i><span id="inspectName"></span><div class="grow"></div><button class="iconbtn small" id="inspectorClose" title="收起检查器"><i data-i="right"></i></button></div>
+        <div class="panelTabs">
+          <button data-pane="cut"><i data-i="film"></i>视频</button>
+          <button data-pane="audio"><i data-i="audio"></i>音频</button>
+          <button data-pane="caption" class="active"><i data-i="text"></i>字幕</button>
+          <button data-pane="look"><i data-i="font"></i>样式</button>
+          <button data-pane="layer" title="图层变换、绿幕和调色"><i data-i="layers"></i>图层</button>
+        </div>
+        <section id="layerPane" hidden></section>
+        <section id="captionPane">
+          <div class="subtools row"><span id="subCount"></span><button id="showRemoved" hidden title="查看和恢复剪掉的句子"></button><div class="grow"></div><button class="textbtn" id="addSub" title="在播放位置加入字幕"><i data-i="plus"></i>添加字幕</button></div>
+          <div id="captions"></div>
+          <div class="captionFoot"><i data-i="edit"></i><span>点文字改字幕，剪刀连画面一起剪</span></div>
+        </section>
+        <section id="cutPane" hidden>
+          <div class="config" data-category="cut">
+            <h3><i data-i="scissors"></i>剪辑</h3>
+            <label class="setting">缩短长停顿<input type="checkbox" data-set="trim" class="toggle"></label>
+            <label class="setting">高光时推近画面<input type="checkbox" data-set="punch" class="toggle"></label>
+            <div id="focusSlider" class="slider"><label>主体位置</label><span>左</span><input data-set="focus" type="range" min="0" max="100"><span>右</span></div>
+            <label class="setting" title="将画面下方约 7% 和两侧边缘裁掉，保留原比例">裁掉底部旧字幕<input type="checkbox" data-set="crop" class="toggle"></label>
+          </div>
+          <div class="config" data-category="look">
+            <h3><i data-i="text"></i>画内字幕<label class="grow"></label><input type="checkbox" class="toggle" data-set="captions" aria-label="显示画内字幕"></h3>
+            <div id="look">
+              <div class="styles">
+                <button data-style="light"><strong>示例</strong>白字描边</button>
+                <button data-style="pop"><strong>示例</strong>强调重点</button>
+                <button data-style="card"><strong>示例</strong>深色底</button>
+              </div>
+              <label class="setting">位置<select data-set="position"><option value="low">底部</option><option value="safe">稍微靠上</option><option value="top">顶部</option></select></label>
+              <div class="slider"><label>字号</label><input data-set="size" type="range" min="76" max="134"><output id="sizeText"></output></div>
+            </div>
+          </div>
+          <div class="config" data-category="audio">
+            <h3><i data-i="music"></i>声音</h3>
+            <label class="setting">配乐<select data-set="music" id="musicSelect"><option value="off">不添加</option><option value="bounce">轻快 · 拍拍手</option><option value="mystery">悬念 · 踮脚走</option><option value="local">选择本地音乐…</option></select></label>
+            <div id="soundOpts">
+              <div class="slider"><label>配乐</label><input data-set="volume" type="range" min="0" max="100"><output id="volumeText"></output></div>
+              <label class="setting">说话时降低配乐<input type="checkbox" data-set="duck" class="toggle"></label>
+            </div>
+            <div class="slider"><label>原声</label><input data-set="voice" type="range" min="0" max="150"><output id="voiceText"></output></div>
+          </div>
+          <div class="config footconfig">
+            <button class="secondary full" id="allSetup">将设置应用到全部片段</button>
+            <p>只同步画面、字幕样式和声音。每段的文字和剪点保持独立。</p>
+          </div>
+        </section>
+      </aside>
+      <section id="editor" class="panel">
+        <div id="timelineResize" title="拖动调整监看器和时间线高度"></div>
+        <div class="row" id="trimTools">
+          <div class="row toolgrp leftTools">
+            <button class="iconbtn" id="undo" title="撤销  Ctrl+Z" disabled><i data-i="undo"></i></button>
+            <button class="iconbtn" id="redo" title="重做  Ctrl+Shift+Z" disabled><i data-i="redo"></i></button>
+            <div class="separator"></div>
+            <button id="resetClip" class="flat" title="还原到最初建议的范围和台词"><i data-i="reset"></i>还原</button>
+          </div>
+          <div class="row toolgrp trimCore">
+            <button class="iconbtn" id="pointerTool" title="选择模式  A"><i data-i="pointer"></i></button>
+            <button class="iconbtn" id="rangeTool" title="范围选择  R"><i data-i="range"></i></button>
+            <button class="iconbtn" id="bladeTool" title="刀片模式  B　点一下切开，按 A 恢复选择"><i data-i="blade"></i></button>
+            <div class="separator"></div>
+            <button id="startHere" class="flat" title="以此处为起点  I"><i data-i="in"></i><span>入点</span></button>
+            <button id="endHere" class="flat" title="以此处为终点  O"><i data-i="out"></i><span>出点</span></button>
+            <button id="removeRange" class="flat" title="拖选一段，再点击剪掉  Delete"><i data-i="scissors"></i><span>剪掉选区</span></button>
+            <div class="separator"></div>
+            <button class="iconbtn" id="magnet" title="吸附到字幕和剪点  N"><i data-i="magnet"></i></button>
+            <button id="newLight" class="flat" title="在当前位置添加高光  L"><i data-i="tag"></i><span>点灯</span></button>
+          </div>
+          <div class="row toolgrp rightTools">
+            <button class="iconbtn" id="fit" title="适配时间线  Shift+Z"><i data-i="fit"></i></button>
+            <button class="iconbtn" id="shrink" title="缩小时间线  -"><i data-i="minus"></i></button>
+            <input type="range" min="0" max="100" value="0" id="timeZoom" aria-label="缩放时间线">
+            <button class="iconbtn" id="expand" title="放大时间线  +"><i data-i="plus"></i></button>
+          </div>
+        </div>
+        <div id="trimArea">
+          <div id="trackShelf">
+            <div class="row trackRuler"><button id="moreLeft" class="iconbtn" title="多看前 10 秒"><i data-i="left"></i></button><span class="number" id="absolute">00:00:00:00</span><button id="moreRight" class="iconbtn" title="多看后 10 秒"><i data-i="right"></i></button></div>
+            <div class="trackHead" data-row="st"><button class="trackTitle" data-choose="caption">ST1</button><span>字幕</span><button id="newCaption" class="solo" title="添加字幕"><i data-i="plus"></i></button><button id="showCaps" class="solo" title="显示或隐藏画内字幕"><i data-i="eye"></i></button></div>
+            <div class="trackHead" data-row="v"><button class="trackTitle" data-choose="cut">V1</button><span>视频 1</span><small id="videoCount"></small><button class="solo" id="lockEdit" title="锁定画面与原声的剪点"><i data-i="unlock"></i></button><i class="linked" data-i="chain" title="视频与原声一起剪"></i><button class="solo" id="videoOptionsBtn" title="视频检查器"><i data-i="film"></i></button></div>
+            <div class="trackHead" data-row="a"><button class="trackTitle" data-choose="audio">A1</button><span>原声</span><small id="voiceCount"></small><i class="linked" data-i="chain" title="原声与视频一起剪"></i><button id="soloVoice" class="solo" title="仅监听原声">S</button><button id="muteVoice" class="solo" title="原声静音，导出也生效">M</button></div>
+            <div class="trackHead" data-row="m"><button class="trackTitle" data-choose="audio">A2</button><span>配乐</span><small id="bedCount"></small><button id="soloBed" class="solo" title="仅监听配乐">S</button><button id="muteBed" class="solo" title="配乐静音，导出也生效">M</button></div>
+          </div>
+          <div id="trimStage">
+            <canvas id="trimWave"></canvas>
+            <div id="layerStage"></div>
+            <div id="barSelection"></div>
+            <div id="gripA" class="grip" title="拖动调整入点"></div><div id="gripB" class="grip" title="拖动调整出点"></div>
+            <div id="headLine"></div><div id="hoverTime" hidden></div>
+          </div>
+        </div>
+        <div id="colorDesk" hidden></div>
+        <div class="row overview" id="overview">
+          <span id="overallName"><i data-i="lamp"></i>整场标记</span>
+          <div id="bigStage"><canvas id="bigWave"></canvas><div id="pins"></div><div id="largePlay"></div></div>
+          <span class="number" id="fullDuration"></span>
+        </div>
+      </section>
+      <section id="reviewPage" hidden>
+        <aside class="panel" id="reelPool">
+          <div class="sidehead"><i data-i="bin"></i><h2 id="rangeListTitle">标记索引</h2><span id="rangeCount"></span><div class="grow"></div>
+            <button id="ccOpen" title="显示跟播字幕 · Ctrl+F"><i data-i="transcript"></i>字幕</button>
+            <button id="rangeOrder" class="textbtn" title="切换时间顺序和推荐顺序">时间顺序</button>
+          </div>
+          <div id="rangeList"></div>
+          <div id="ccPanel" hidden>
+            <div class="ccBar"><input id="ccSearch" type="search" placeholder="台词或原片时间" spellcheck="false"><button id="ccBatch" class="textbtn" title="查找替换、清理重复口误、撤销批量校对">校对</button><button id="ccFollow" class="textbtn" title="自动定位正在播放的台词">跟随</button></div>
+            <div id="ccSettings"><select id="ccSkin" title="叠字样式"></select><select id="ccPlacement" title="放置位置"><option value="safe">避底栏</option><option value="low">贴近底边</option><option value="top">画面上方</option></select><button id="ccSize" title="字幕大小">中号</button></div>
+            <div id="ccRows"></div>
+            <div id="ccEdit"><div class="row"><b id="ccAt">选择一句修改</b><div class="grow"></div><button class="textbtn" id="ccUndo">还原</button></div>
+              <input id="ccText" maxlength="144" placeholder="输入字幕，回车保存" autocomplete="off" spellcheck="false">
+              <div class="row ccFix"><button id="ccBegin" title="播放头设为本句开头">设句首</button><button id="ccEnd" title="播放头设为本句结尾">设句尾</button><div class="grow"></div><button id="ccSave">保存本句</button></div>
+            </div>
+            <div class="ccFoot"><span id="ccCount"></span><button class="textbtn" id="ccHide">返回选段</button></div>
+          </div>
+          <div class="listFoot"><span id="allStarCount"></span><button class="textbtn" id="selectBin">全选</button></div>
+        </aside>
+        <section class="panel" id="reelMonitor">
+          <div class="row inspectorTitle">
+            <div id="reelModes" class="tabs sm"><button id="watchOriginal" class="active" title="在原片上查看标记">原回放</button><button id="watchSequence" title="从头播放已勾选的章节">串看</button></div><span id="rangeTitle"></span><span id="reelTC" class="number">00:00:00:00</span>
+          </div>
+          <div class="player" id="reviewPlayer">
+            <video id="reelVideo" crossorigin="anonymous" preload="auto" playsinline></video>
+            <div id="reelSubtitle" hidden><span></span></div>
+            <button class="playOverlay" title="播放原回放" id="reelOverlay"><i data-i="play"></i></button>
+            <div id="reelWaiting" hidden><span class="spinner"></span>读取原回放</div>
+            <div id="reelError" hidden></div>
+          </div>
+          <div class="viewerRail"><input type="range" id="reelSeek" aria-label="当前标记范围内定位" min="0" max="1000" step=".1" value="0"></div>
+          <div class="row" id="reelControls">
+            <div class="row reelPos"><span id="reelSince" class="number">00:00.0</span><span id="reelLen" class="number"></span></div>
+            <div class="tools row">
+              <button class="iconbtn" id="previousMark" title="上一处标记  ↑"><i data-i="prev"></i></button>
+              <button class="iconbtn" id="sourcePrev" title="后退一帧  ←"><i data-i="reverse"></i></button>
+              <button class="iconbtn" id="reelStop" title="回到标记开头"><i data-i="stop"></i></button>
+              <button class="iconbtn" id="reelPlay" title="播放或暂停  空格"><i data-i="play"></i></button>
+              <button class="iconbtn" id="sourceNext" title="前进一帧  →"><i data-i="step"></i></button>
+              <button class="iconbtn" id="nextMark" title="下一处标记  ↓"><i data-i="next"></i></button>
+              <button class="iconbtn" id="reelLoop" title="循环当前范围"><i data-i="loop"></i></button>
+            </div>
+            <div class="row monitorRight">
+              <button class="iconbtn" id="reelJump" title="从高光前 2 秒开始看  J"><i data-i="lamp"></i></button>
+                <button class="iconbtn" id="reelCC" aria-label="预览交接字幕" aria-pressed="false" title="切换交接字幕预览  C"><b>CC</b></button>
+              <button class="iconbtn" id="reelMute" title="监看静音  M"><i data-i="volume"></i></button>
+              <button class="iconbtn" id="reelZoom" title="放大监看器"><i data-i="maximize"></i></button>
+            </div>
+          </div>
+        </section>
+        <aside class="panel" id="reelSide">
+          <div class="row inspectorTitle"><i data-i="inspect"></i><span>打灯设置</span><div class="grow"></div><button class="iconbtn small" id="closeReelSide" title="收起"><i data-i="right"></i></button></div>
+          <div class="reelConfig">
+            <section class="scopeGroup">
+              <div class="row reviewHeading"><b>剪辑阶段</b><div class="grow"></div><span id="reelOriginal" class="number"></span></div>
+              <div id="spanModes" role="group" aria-label="选段方式"><button id="oneSpan" title="从整场回放选出一段完整内容">连续一段</button><button id="manySpans" title="分散选取多个短片段，再按时间顺序拼接">多段合辑</button></div>
+              <div id="tasteRow" hidden><label for="spanTaste">偏好</label><select id="spanTaste" aria-label="选段偏好">
+                <option value="balanced">综合推荐</option><option value="story">故事反转</option><option value="chat">弹幕接梗</option><option value="game">游戏高能</option>
+              </select><button class="textbtn" id="spanWhy" title="查看依据，跳到相关原片位置">选段依据</button></div>
+              <div id="profiles">
+                <button data-profile="span20"><span>全场选</span><b>20 分钟</b></button>
+                <button data-profile="span30"><span>全场选</span><b>30 分钟</b></button>
+                <button data-profile="span10"><span>全场选</span><b>10 分钟</b></button>
+                <button data-profile="inside10" title="只在本次连续初剪范围中继续筛选"><span>段内选</span><b>10 分钟</b></button>
+                <button data-profile="received" hidden><span>交接视频</span><b>收到的章节</b></button>
+                <button data-profile="rough30"><span>初剪</span><b>30 分钟内</b></button>
+                <button data-profile="rough20"><span>初剪</span><b>20 分钟内</b></button>
+                <button data-profile="fine10"><span>细切</span><b>10 分钟内</b></button>
+                <button data-profile="auto"><span id="smartName">AI 自选</span><b>不限时长</b></button>
+              </div>
+              <div class="row rangeSum"><span id="rangeSourceCount"></span><div class="grow"></div><span id="scopeTotalTitle">合计</span><b id="rangeTotal" class="number"></b></div>
+              <div id="scopeBar"><div></div></div>
+              <p id="scopeDetail"></p>
+            </section>
+            <section id="focusRange">
+              <div class="row reviewHeading"><i data-i="tag"></i><b id="focusRangeTitle">当前标记</b><div class="grow"></div><span id="rngKind"></span></div>
+              <div id="rngTiming" class="row"></div>
+              <input id="rngName" maxlength="42" aria-label="章节名称" spellcheck="false" title="修改本章名称，按回车保存">
+              <div id="reelTrim" class="row">
+                <button id="rangeIn" title="从播放头开始，保留高光位置  I">设入点 <kbd>I</kbd></button>
+                <button id="rangeOut" title="在播放头结束，保留高光位置  O">设出点 <kbd>O</kbd></button>
+                <button id="rangeReset" title="恢复这一档的建议范围">还原</button>
+              </div>
+              <div id="rngReason"></div>
+              <div id="rngEdited" hidden>这个片段已有修改，进入剪辑时会保留。</div>
+            </section>
+          </div>
+          <div id="reelAction" class="row"><button id="narrowMark" class="secondary" title="根据已勾选的初剪片段进一步细切">继续细切</button><button id="reviewMulti" class="secondary" title="把勾选的章节和字幕送到一条新的多轨时间线">串到多轨</button><button id="editMark" class="primary" title="只精切这一段  Enter">精切这一段</button></div>
+        </aside>
+        <section class="panel" id="reelTimeline">
+          <div id="rangeTools" class="row">
+            <span id="reelAbsolute" class="number"></span><div class="separator"></div>
+            <button id="reelAdd" class="flat" title="在当前位置添加一盏灯  L"><i data-i="tag"></i>手动点灯</button>
+            <button id="reelFind" class="flat" title="将当前范围放到时间线中央"><i data-i="search"></i>定位标记</button>
+            <div class="grow"></div><span id="reelTip">点色块预览，双击开始剪辑</span>
+            <button class="iconbtn" id="rangeFit" title="查看整场  Shift+Z"><i data-i="fit"></i></button>
+            <button class="iconbtn" id="rangeLess" title="缩小时间线"><i data-i="minus"></i></button>
+            <input type="range" id="rangeZoom" min="0" max="100" value="0" aria-label="缩放整场时间线">
+            <button class="iconbtn" id="rangePlus" title="放大时间线"><i data-i="plus"></i></button>
+          </div>
+          <div id="rangeTimelineBody">
+            <div id="rangeLabels">
+              <div class="rulerName">原片时间</div>
+              <div><span class="glow"><i data-i="tag"></i></span><b>标记范围</b><small id="labelCount"></small></div>
+              <div><span>V1</span><b>原回放</b><i data-i="film"></i></div>
+              <div><span>A1</span><b>原声</b><i data-i="wave"></i></div>
+            </div>
+            <div id="rangeStage"><canvas id="rangesCanvas"></canvas><div class="reelHead" id="rangePlayLine"></div><div id="rangeTip" hidden></div></div>
+          </div>
+          <div class="row" id="reelOverview"><span>整场回放</span><div id="rangeMap"><canvas id="rangeMapCanvas"></canvas><div id="rangeViewport"></div><div class="reelHead" id="rangeMapLine"></div></div><span id="reelDuration" class="number"></span></div>
+        </section>
+      </section>
+      <footer id="pages">
+        <div class="row pageState"><span class="brandmark"></span><span id="why" class="row"></span></div>
+        <div class="row pageStrip">
+          <button id="pageMedia" title="媒体与项目"><i data-i="mediaPage"></i><span>媒体</span></button>
+          <button id="pageMark" title="整场回放、初剪与细切"><i data-i="cutPage"></i><span>初剪</span></button>
+          <button id="pageEdit" class="current" title="精切工作区"><i data-i="editPage"></i><span>精切</span></button>
+          <button id="pageMulti" title="多轨剪辑 · 合并、调序、分轨混音"><i data-i="multi"></i><span>多轨</span></button>
+          <button id="pageColor" title="调色 · 色轮与示波器"><i data-i="grade"></i><span>调色</span></button>
+          <button id="pageAudio" title="声音与音乐"><i data-i="music"></i><span>音频</span></button>
+          <button id="pageExport" title="导出切片"><i data-i="rocket"></i><span>交付</span></button>
+        </div>
+        <div class="row pageActions">
+          <span id="trimInfo"></span><button id="projects" title="项目管理器"><i data-i="home"></i></button><button id="settings" title="项目与分析信息"><i data-i="gear"></i></button>
+        </div>
+      </footer>
+      <div id="pinTip" class="tip" hidden></div>
+    </main>
+  </div>
+  <main id="multiDesk" hidden></main>
+  <div id="splash"><div class="brandmark"></div><div>正在打开点灯</div></div>
+  <div id="dialog" class="shade" hidden><section class="dialog" id="modal" role="dialog" aria-modal="true"></section></div>
+  <div id="working" class="shade" hidden>
+    <section class="dialog processing">
+      <div class="progressLogo"></div>
+      <h2 id="opTitle"></h2><div id="opFile"></div>
+      <div class="row"><span id="stageLabel"></span><span class="grow"></span><b class="number" id="percent"></b></div>
+      <div class="meter"><div id="progressBar"></div></div>
+      <div class="row"><div id="opDetails"></div><div class="grow"></div><span id="opTime" class="number"></span></div>
+      <div class="opHint" id="operationHint"></div>
+      <button id="cancel" class="secondary">取消</button>
+    </section>
+  </div>
+  <div id="dragShield" hidden><div><i data-i="upload"></i><span id="dropName">松开以导入回放</span></div></div>
+  <div id="assetMenu" hidden></div><div id="preparedMedia" hidden></div>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
