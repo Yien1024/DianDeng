@@ -20,6 +20,12 @@
 
 程序会在同级「我的回放」里保存项目。换版本前请备份该目录，保留原片位置。GitHub 自动生成的 Source code 是源码包，缺少运行环境。
 
+### 第一次在 GitHub 下载
+
+点下图进入发行页。选 **Standard.zip** 可以使用本机离线听写。下载后先完整解压，再双击「点灯.exe」。动画仅演示下载步骤，界面会随 GitHub 版本和语言设置变化。
+
+[![点灯下载指引，依次打开 Releases、Assets、Standard.zip，解压并双击点灯.exe](docs/download.gif)](https://github.com/Yien1024/DianDeng/releases/tag/v0.14.0)
+
 ## 同一场回放的两种看法
 
 ![选段对照界面。上半区按总时长选出多段，下半区分别给出连续 30 分钟和 20 分钟的原片范围。](docs/compare.png)
