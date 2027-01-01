@@ -4,6 +4,7 @@ import collections
 import math
 import numpy as np
 import re
+import roughcut
 from spots import grams,text_norm,PRIVACY,TRANSITION,INTERJECTION,REACTION,PROMO
 
 PROFILES=(('rough30',1800,50),('rough20',1200,42),('fine10',600,27))
@@ -237,6 +238,20 @@ def refine_profile(project,selected):
     """
     items=project['markers']
     orig={x['id']:x for x in items}
+    # A rough chapter may hold several story beats. Only use lamps still
+    # inside the user's approved interval. Never re-add an excluded chapter.
+    expanded=[]
+    for row in selected:
+        if not row.get('members'):
+            expanded.append(row)
+            continue
+        a,b=float(row['a']),float(row['b'])
+        parts=sorted((orig[key] for key in dict.fromkeys([row['id'],*row['members']])
+                      if key in orig and a<=orig[key]['t']<b),key=lambda x:x['t'])
+        limits=[a]+[.5*(m['t']+n['t']) for m,n in zip(parts,parts[1:])]+[b]
+        for j,m in enumerate(parts):
+            expanded.append(dict(id=m['id'],a=limits[j],b=limits[j+1]))
+    selected=expanded
     candidates={};cores={};weights={}
     repeat=[q[0] for q in project['lines'] if re.search(r'(.)\1{5,}',text_norm(q[2]))]
     for row in selected:
@@ -283,11 +298,11 @@ def build_profiles(project):
         for x in rows:
             if x['id'] in seen:continue
             seen.add(x['id'])
-            valid.append({k:x[k] for k in ('id','a','b')})
+            valid.append({k:x[k] for k in ('id','a','b','members') if k in x})
         result[key]=dict(target=target,seconds=footprint((x['a'],x['b']) for x in valid),items=valid)
     record('auto',None,chosen)
     if project.get('options',{}).get('mode')=='chapters':
-        record('received',None,items)
+        record('received',None,[m for m in items if not m.get('subOf')])
         result['fine10']=refine_profile(project,result['received']['items'])
         return result
     anchors=anchor_sets(project)
@@ -296,7 +311,17 @@ def build_profiles(project):
         rows=budgeted(items,weights,bounds,budget,typical,anchors)
         adjust_pauses(rows,budget,bounds,project['lines'],items)
         within_cap(rows,budget,{x['id']:x['t'] for x in items})
-        record(key,budget,rows)
+        record(key.replace('rough','tight'),budget,rows)
         bounds={r['id']:(r['a'],r['b']) for r in rows}
+    ranked=roughcut.propose(project,weights)
+    # Keep the automatic shortlist's event decisions, and give the editor
+    # the same reversible context option even with no duration target.
+    result['tightAuto']=result['auto']
+    wanted={q['id'] for q in chosen}
+    auto=[r for r in ranked if wanted.intersection(r['members'])]
+    if auto:record('auto',None,auto)
+    short=roughcut.shortlist(ranked,1200)
+    record('rough20',1200,short)
+    record('rough30',1800,roughcut.shortlist(ranked,1800,short))
     result['fine10']=refine_profile(project,result['rough20']['items'])
     return result

@@ -43,6 +43,9 @@ def log_fail():
 
 
 def handle(job,cmd,d):
+    if cmd in ('speechSample','speechSplit'):
+        import dialogue
+        return (dialogue.preview if cmd=='speechSample' else dialogue.deliver)(job,STORE,d)
     if cmd in ('exchange','exchangePlan','exchangeLocate'):
         import exchange
         if cmd=='exchangePlan':return exchange.preview(job,STORE,d)
@@ -57,13 +60,9 @@ def handle(job,cmd,d):
     if cmd.startswith('asset') or cmd in ('grade','savePreset'):
         import pool
         if cmd=='assetList':return pool.snapshot(STORE.base)
-        if cmd=='assetCue':
-            name=d.get('cue')
-            if name not in ('轻按', '拨动开关', '键帽回弹', '标记落点', '切换视图', '轻低音'):raise ValueError('请选择内置音效。')
-            folder=Path(__file__).resolve().parents[1]/'web'/'sfx'
-            path=folder/(name+'.wav')
-            if not path.is_file() or path.is_symlink() or path.resolve().parent!=folder:raise ValueError('内置音效不可用。')
-            return pool.import_many(job,STORE.base,{'paths':[str(path)]})
+        if cmd in ('assetCue','assetPack'):
+            import reactions
+            return reactions.take(job,STORE,d,cmd=='assetCue')
         if cmd=='assetImport':return pool.import_many(job,STORE.base,d)
         if cmd=='assetEdit':return pool.edit(STORE.base,d)
         if cmd=='assetWindow':return pool.window(job,STORE.base,d)
@@ -95,7 +94,7 @@ def handle(job,cmd,d):
             return fullspan.select(data,d['profile'],taste=taste)
         if cmd=='spanEvidence':
             a=max(0.,float(d['a']));b=min(float(d['b']),data['meta']['duration'])
-            if not 0<b-a<=1800.001:raise ValueError('请先选一段回放。')
+            if not 0<b-a<=1920.001:raise ValueError('请先选一段回放。')
             return fullspan.describe(data,a,b,taste=taste)['why']
         return fullspan.select(data,'inside10',d['a'],d['b'],taste=taste)
     if cmd=='narrow':
@@ -125,7 +124,7 @@ def handle(job,cmd,d):
         return items
     if cmd=='read':
         project=STORE.load(d['key'])
-        return proxy(job,project['meta'],d['a'],d['b'],STORE.cache,d.get('compatible',False))
+        return proxy(job,project['meta'],d['a'],d['b'],STORE.cache,d.get('compatible',False),d.get('windowed') is True)
     if cmd=='strip':
         project=STORE.load(d['key'])
         return strip_preview(job,project['meta'],STORE.cache,d['source'])
@@ -157,7 +156,7 @@ def handle(job,cmd,d):
 def execute(msg,job):
     rid=msg['id']
     cmd=msg['cmd']
-    blocked=cmd in ('preview','analyze','export','exchange','exchangeLocate','music','boardPreview','boardExport','boardCompound','boardCaptions','boardSilence')
+    blocked=cmd in ('speechSample','speechSplit','preview','analyze','export','exchange','exchangeLocate','music','boardPreview','boardExport','boardCompound','boardCaptions','boardSilence')
     have=False
     try:
         if blocked:

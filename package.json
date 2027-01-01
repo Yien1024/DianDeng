@@ -1,0 +1,9 @@
+{
+  "name": "diandeng-review-tests",
+  "version": "0.16.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "node tests/selection.cjs && node tests/review.cjs && node tests/workbench.cjs"
+  }
+}

@@ -1,0 +1,65 @@
+/* Review controls use the same neutral controls and warm selection as the ruler. */
+#roughStyles,.fcStyle,#roomMarks{display:flex;align-items:center;gap:4px}
+#roughStyles{margin:6px 0;font-size:11.5px;color:#b8b8c1}
+#roughStyles span{margin-right:auto;padding-right:5px}
+#roughStyles button,.fcStyle button,#roomControls button,#roomMarks button{
+  background:#323238;color:#d5d5de;border:1px solid #1a1a1e;border-radius:3px;
+  font-size:11.5px;line-height:1.25;height:25px;padding:0 9px;white-space:nowrap
+}
+#roughStyles button{flex:1 0 auto}
+.fcStyle button{height:26px;font-size:12px;padding-inline:12px}
+#roughStyles button:hover,.fcStyle button:hover,#roomControls button:hover:not(:disabled),#roomMarks button:hover{background:#42424b;color:white}
+#roughStyles button.selected,.fcStyle button.selected,#resizeMode.selected{
+  background:#473c2a;border-color:#a68347;color:#ffda90
+}
+#roomControls{gap:4px;margin:6px 0}
+#roomControls button{flex:1 1 0;padding:0 3px}
+#roomControls button:disabled{opacity:.45}
+#roomMarks{gap:5px;flex-wrap:wrap;margin:5px 0 7px;color:#aaaab2;font-size:11px}
+#roomMarks button{font:11px var(--num);padding:0 6px;height:22px;color:#ebc881;background:#27272d;border-color:#424249}
+#roomControls[hidden],#roughStyles[hidden],#roomMarks[hidden]{display:none}
+#reviewPage .reelConfig section{padding-top:9px;padding-bottom:9px}
+#reviewPage .rangeSum{margin:8px 0 5px}
+#reviewPage #scopeDetail{line-height:1.45}
+#reviewPage:not(.continuous) #rngTiming span{white-space:nowrap}
+#reviewPage #rangeTotal.over{color:#f4c581}
+#reviewPage .reelConfig{container:review-tools / size}
+@container review-tools (height < 460px){
+  #reviewPage .reviewHeading,#reviewPage #rngReason{display:none}
+  #reviewPage #scopeDetail{font-size:11px;line-height:1.3}
+  #reviewPage .reelConfig section{padding-block:5px}
+  #reviewPage #rngName,#reviewPage #roomMarks{margin:4px 0}
+}
+@container review-tools (height < 395px){
+  #reviewPage #scopeDetail{display:none}
+  #reviewPage #profiles:not(.received){grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+  #reviewPage #profiles:not(.received) button{
+    flex-direction:column;justify-content:center;gap:0;height:38px;padding:1px 0;white-space:nowrap
+  }
+  #reviewPage #profiles:not(.received) button span{font-size:10px}
+  #reviewPage #profiles:not(.received) button b{font-size:11px}
+  #reviewPage #scopeBar{height:2px}
+  #reviewPage #spanModes,#reviewPage #tasteRow,#reviewPage .rangeSum{margin-block:3px}
+  #reviewPage #reelTrim,#reviewPage #roomControls{margin-block:4px}
+}
+@container review-tools (height < 315px){
+  #reviewPage .reelConfig section{padding-block:3px}
+  #reviewPage #rngTiming{padding-block:2px}
+  #reviewPage #scopeBar{display:none}
+  #reviewPage #roomMarks{margin-block:2px}
+  #reviewPage #roomControls button,#reviewPage #reelTrim button,#reviewPage #roughStyles button{height:20px}
+}
+@media(max-height:890px){
+  #reviewPage .reelConfig section{padding-block:6px}
+  #roomControls button,#roughStyles button{height:22px;font-size:11px}
+  #reviewPage #profiles button{height:29px}
+  #reviewPage #profiles,#reviewPage .rangeSum{margin-top:5px}
+  #reviewPage #rngTiming{margin:4px 0;padding-block:4px}
+  #reviewPage #scopeDetail,#roomControls,#roughStyles{margin:4px 0}
+}
+@media(max-height:745px){
+  #reviewPage #rngReason{display:none}
+  #reviewPage .reelConfig section{padding-block:4px}
+  #reviewPage #profiles button{height:25px}
+  #reviewPage #scopeDetail{font-size:10.5px}
+}

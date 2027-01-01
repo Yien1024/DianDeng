@@ -53,8 +53,7 @@ Object.assign(BoardDesk.prototype,{
     await this.open(doc,true,true);toast('已另存为独立时间线')
   },
   raw(c){
-    if(c.continuous)return {...FullSpan.outgoing(c),highlight:[],cuts:[],splits:[],removed:[],settings:{...defaults,trim:false,accent:false}};
-    return {id:c.id,title:c.title,t:c.t,a:c.a,b:c.b,settings:{...defaults,trim:false},highlight:[],cuts:[],splits:[],extra:[],removed:[],edits:{},timing:{}}
+    return {...Rough.outgoing(c),highlight:[],cuts:[],splits:[],removed:[],settings:{...defaults,trim:false,accent:false}}
   },
   async createBoard(owner,name,fps,ratio,clips=[]){
     let d=CutBoard.fresh(owner,name||'我的剪辑',fps,ratio);
@@ -84,11 +83,12 @@ Object.assign(BoardDesk.prototype,{
       const cfg={...defaults,...c.settings},p=plans[i],start=cursor,total=f(p.duration);
       if(!total)continue;
       let title=c.title||meta.name;
-      b.markers.push({f:start,name:title,color:'#ffcb61',anchor:p.marker,sourceMark:c.id,strength:c.pts||5,treatment:c.treatment||project?.markers?.find(m=>m.id===c.id)?.treatment,chapterOnly:!!(c.continuous&&p.lamps?.length),note:'原片 '+clock(c.a,true,true)+' — '+clock(c.b,true,true)});
-      if(c.continuous)for(const m of p.lamps||[]){
+      const original=c.origin??c.a;
+      b.markers.push({f:start,name:title,color:'#ffcb61',anchor:p.marker,sourceMark:c.id,strength:c.pts||5,treatment:c.treatment||project?.markers?.find(m=>m.id===c.id)?.treatment,chapterOnly:!!p.lamps?.length,note:'原片 '+clock(original,true,true)+' — '+clock(original+c.b-c.a,true,true)});
+      for(const m of p.lamps||[]){
         const at=start+clamp(f(m.t-c.a),0,total-1);
         if(at===start)continue;
-        b.markers.push({f:at,name:m.title,color:'#ffcb61',anchor:m.t-c.a,point:true,strength:m.pts||5,treatment:m.treatment,sourceMark:m.id,note:'原片 '+FullSpan.exact(m.t)})
+        b.markers.push({f:at,name:m.title,color:'#ffcb61',anchor:m.t-c.a,point:true,strength:m.pts||5,treatment:m.treatment,sourceMark:m.id,note:'原片 '+FullSpan.exact(original+m.t-c.a)})
       }
       let used=0;
       for(let [a,z] of p.ranges){

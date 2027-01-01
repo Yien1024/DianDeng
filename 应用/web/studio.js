@@ -64,7 +64,7 @@ function openProject(payload,bed='off',display=''){
     }
   }
   available=payload.exists;clip=null;filter='all';order=['fav','time'].includes(saved.order)?saved.order:'rank';state.order=order;sourceMode=false;
-  state.review=copy(saved.review||{});
+  state.review=copy(saved.review||{});Rough.init(state.review);
   $('splash').hidden=true;$('home').hidden=true;$('homehead').hidden=true;
   $('studio').hidden=false;$('editTools').hidden=false;$('projectname').hidden=false;
   $('filename').textContent=project.meta.name;$('projectname').title=project.meta.name+' · 切换回放';
@@ -395,7 +395,22 @@ function pauseMedia(){
   if(!video.paused)video.pause();
   music.pause();autostart=false;
 }
+let nextProxy=null;
+function clearNextProxy(){
+  if(nextProxy)cancel(nextProxy.task.reqId);
+  nextProxy=null
+}
+function queueProxy(){
+  if(!videoSource?.ready||video.paused||!clip||nextProxy||videoSource.b>=clip.b-.02||videoSource.b-where>9)return;
+  const key=currentKey(),edge=videoSource.b,compatible=!videoSource.original;
+  const range=PreviewWindow.range(project.meta,edge,clip,compatible);
+  const task=request('read',{key,...range,compatible});
+  const entry={key,range,task};nextProxy=entry;
+  task.catch(()=>{if(nextProxy===entry)nextProxy=null})
+}
 function stopProxy(){
+  clearNextProxy();
+  if(longFilm?.request)cancel(longFilm.request);longFilm=null;
   pauseMedia();clearSource();cancel(pendingRead);pendingRead=null;proxyToken++;
   clearTimeout(loaderWait);$('loader').hidden=true;
   videoSource=null;video.removeAttribute('src');video.load()
@@ -404,7 +419,7 @@ function showVideoError(message){
   clearTimeout(loaderWait);$('loader').hidden=true;$('playError').hidden=false;
   $('playError').textContent=message;pauseMedia()
 }
-async function loadProxy(a,b,compatible=false){
+async function loadProxy(compatible=false){
   if(!project||!available)return;
   let token=++proxyToken;
   cancel(pendingRead);
@@ -413,7 +428,11 @@ async function loadProxy(a,b,compatible=false){
   $('waitText').textContent=compatible?'正在生成兼容预览':'准备片段';
   loaderWait=setTimeout(()=>{if(proxyToken===token)$('loader').hidden=false},150);
   videoSource=null;video.pause();music.pause();clearSource();
-  let p=request('read',{key:currentKey(),a,b,compatible},r=>{if(token===proxyToken)$('waitText').textContent='生成兼容预览 '+Math.round(r.progress*100)+'%'});
+  const key=currentKey(),range=PreviewWindow.range(project.meta,where,clip,compatible);
+  const use=nextProxy?.key===key&&nextProxy.range.a<=where&&nextProxy.range.b>where&&!compatible;
+  if(!use)clearNextProxy();
+  let p=use?nextProxy.task:request('read',{key,...range,compatible},r=>{if(token===proxyToken)$('waitText').textContent='生成兼容预览 '+Math.round(r.progress*100)+'%'});
+  nextProxy=null;
   pendingRead=p.reqId;
   try{
     let value=await p;if(token!==proxyToken)return;
@@ -437,9 +456,9 @@ function go(t,start=false){
   showTime();applyVideoLook();syncBed(true);
   if(!available)return;
   const a=Math.min(where,clip.a),b=Math.max(where,clip.b);
-  if(videoSource&&videoSource.a<=a+.01&&videoSource.b>=b-.01){syncSeek();return}
-  if(b-a>360){toast('一个片段最长 6 分钟');return}
-  loadProxy(a,b)
+  if(b-a>360.01){toast('一个片段最长 6 分钟');return}
+  if(videoSource&&videoSource.a<=where+.001&&videoSource.b>=Math.min(where+(start?.125:0),project.meta.duration)-.001){syncSeek();return}
+  loadProxy()
 }
 function updateVideoTime(){
   if(!videoSource?.ready||video.seeking||!clip||!Number.isFinite(video.currentTime))return;
@@ -451,7 +470,8 @@ function updateVideoTime(){
       let target=nextValid(where);
       if(target>where+.018){if(target>=clip.b-.01){if(repeatClip){go(nextValid(clip.a),true);return}pauseMedia();where=clip.b;showTime();return}go(target,true);return}
     }
-    applyVideoLook();showTime();syncBed(false);
+    if(videoSource&&videoSource.b<clip.b-.02&&where>=videoSource.b-.055){go(where,true);return}
+    queueProxy();applyVideoLook();showTime();syncBed(false);
   }
 }
 function togglePlay(){
@@ -478,7 +498,7 @@ video.addEventListener('loadeddata',()=>{clearTimeout(loaderWait);$('loader').hi
 video.addEventListener('error',()=>{
   if(!videoSource||!clip||videoSource.token!==proxyToken)return;
   if(videoSource.original){
-    loadProxy(Math.min(where,clip.a),Math.max(where,clip.b),true)
+    loadProxy(true)
   }else showVideoError('无法播放预览。请确认 Windows 支持 H.264 / AAC。')
 });
 video.addEventListener('play',()=>{
@@ -490,7 +510,12 @@ video.addEventListener('pause',()=>{
   $('play').innerHTML=ic('play');$('playOverlay').innerHTML=ic('play');
   music.pause();cancelAnimationFrame(frameTimer)
 });
-video.addEventListener('ended',()=>{if(repeatClip){go(nextValid(clip.a),true);return}pauseMedia();where=clip.b;showTime()});
+video.addEventListener('ended',()=>{
+  if(!clip||!videoSource?.ready)return;
+  if(videoSource.b<clip.b-.02){go(videoSource.b,true);return}
+  if(repeatClip){go(nextValid(clip.a),true);return}
+  pauseMedia();where=clip.b;showTime()
+});
 video.addEventListener('seeked',()=>{syncBed(true);showTime()});
 video.addEventListener('timeupdate',updateVideoTime);
 music.addEventListener('loadedmetadata',()=>syncBed(true));

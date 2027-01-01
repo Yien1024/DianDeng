@@ -210,7 +210,7 @@ class CutBoard{
     let map=new Map();
     for(let c of items){
       c.id=CutBoard.id();
-      for(let key of ['link','group'])if(c[key]){
+      for(let key of ['link','group','stemSet'])if(c[key]){
         if(!map.has(c[key]))map.set(c[key],CutBoard.id());c[key]=map.get(c[key])
       }
     }

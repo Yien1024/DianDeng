@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="extra.css">
   <script defer src="icons.js"></script>
   <script defer src="bridge.js"></script>
-  <script defer src="studio.js"></script>
+  <script defer src="preview-window.js"></script>
+<script defer src="studio.js"></script>
   <script defer src="timeline.js"></script>
   <script defer src="actions.js"></script>
   <link rel="stylesheet" href="edit.css">
@@ -27,6 +28,7 @@
   <link rel="stylesheet" href="multi.css">
   <link rel="stylesheet" href="exchange.css">
   <script defer src="multi-model.js"></script>
+  <script defer src="stem-edit.js"></script>
   <script defer src="multi-player.js"></script>
   <script defer src="multi-rail.js"></script>
   <script defer src="multi-controls.js"></script>
@@ -45,12 +47,21 @@
   <script defer src="digest-core.js"></script>
   <script defer src="digest.js"></script>
   <link rel="stylesheet" href="digest.css">
+  <script defer src="scan-core.js"></script>
+  <script defer src="scan.js"></script>
+  <link rel="stylesheet" href="scan.css">
   <script defer src="catalog.js"></script>
   <script defer src="compare-core.js"></script>
-  <script defer src="compare.js"></script>
+  <script defer src="rough.js"></script>
+<script defer src="compare.js"></script>
   <link rel="stylesheet" href="compare.css">
   <link rel="stylesheet" href="cuepanel.css">
+  <script defer src="reactions/catalog.js"></script>
+  <script defer src="vup-core.js"></script>
   <script defer src="cuepanel.js"></script>
+<link rel="stylesheet" href="rough.css">
+  <link rel="stylesheet" href="dialogue.css">
+  <script defer src="dialogue.js"></script>
 </head>
 <body>
   <div id="app">
@@ -61,7 +72,10 @@
         <button data-menu="view">视图</button><button data-menu="play">播放</button><button data-menu="workspace">工作区</button>
         <button type="button" id="help" title="使用帮助">帮助</button>
         <button id="digestOpen" type="button" title="浏览整场回放的重点与出处 · Ctrl+Shift+D"><i data-i="lamp"></i>全场提要</button>
+        <button id="scOpen" type="button" title="串看整场各处候选，挑出想剪的内容 · Ctrl+Shift+K"><i data-i="play"></i>全场速看</button>
         <button id="fcOpen" type="button" title="比较整场回放的多段合辑和连续选段"><i data-i="cutPage"></i>选段对照</button>
+        <button id="speechOpen" type="button" title="试听并将混在一起的原声拆为人声和背景"><i data-i="wave"></i>分离人声</button>
+        <button id="vupOpen" type="button" title="预览透明动效、表情、转场和梗音效"><i data-i="fx"></i>VUP 素材</button>
         <span id="saveLabel"></span>
       </div>
       <span id="homehead" hidden>直播切片</span>
@@ -381,10 +395,14 @@
           <div class="reelConfig">
             <section class="scopeGroup">
               <div class="row reviewHeading"><b>剪辑阶段</b><div class="grow"></div><span id="reelOriginal" class="number"></span></div>
-              <div id="spanModes" role="group" aria-label="选段方式"><button id="oneSpan" title="从整场回放选出一段完整内容">连续一段</button><button id="manySpans" title="分散选取多个短片段，再按时间顺序拼接">多段合辑</button></div>
+              <div id="spanModes" role="group" aria-label="选段方式"><button id="oneSpan" title="从整场回放选出一段完整内容">连续一段</button><button id="manySpans" title="从整场挑选多个完整段落，按原片顺序串看">多段合辑</button></div>
               <div id="tasteRow" hidden><label for="spanTaste">偏好</label><select id="spanTaste" aria-label="选段偏好">
                 <option value="balanced">综合推荐</option><option value="story">故事反转</option><option value="chat">弹幕接梗</option><option value="game">游戏高能</option>
               </select><button class="textbtn" id="spanWhy" title="查看依据，跳到相关原片位置">选段依据</button></div>
+              <div id="roughStyles" hidden role="group" aria-label="初剪节奏"><span>初剪节奏</span>
+                <button data-rough="story" title="连起相邻看点，保留铺垫和反应">保留上下文</button>
+                <button data-rough="tight" title="更短的候选片段，保留旧版选择">紧凑</button>
+              </div>
               <div id="profiles">
                 <button data-profile="span20"><span>全场选</span><b>20 分钟</b></button>
                 <button data-profile="span30"><span>全场选</span><b>30 分钟</b></button>
@@ -404,11 +422,15 @@
               <div class="row reviewHeading"><i data-i="tag"></i><b id="focusRangeTitle">当前标记</b><div class="grow"></div><span id="rngKind"></span></div>
               <div id="rngTiming" class="row"></div>
               <input id="rngName" maxlength="42" aria-label="章节名称" spellcheck="false" title="修改本章名称，按回车保存">
+              <div id="roomControls" hidden class="row" role="group" aria-label="手动调整范围">
+                <button id="moreHead">前留 5 秒</button><button id="moreTail">后留 5 秒</button><button id="resizeMode">定位本段</button>
+              </div>
               <div id="reelTrim" class="row">
                 <button id="rangeIn" title="从播放头开始，保留高光位置  I">设入点 <kbd>I</kbd></button>
                 <button id="rangeOut" title="在播放头结束，保留高光位置  O">设出点 <kbd>O</kbd></button>
                 <button id="rangeReset" title="恢复这一档的建议范围">还原</button>
               </div>
+              <div id="roomMarks" hidden></div>
               <div id="rngReason"></div>
               <div id="rngEdited" hidden>这个片段已有修改，进入剪辑时会保留。</div>
             </section>

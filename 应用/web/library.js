@@ -294,6 +294,7 @@ const Library=(()=>{
     if(m.audio&&m.kind==='video')actions.push(['只使用声音',()=>insert(id,undefined,'a3'),m.offline]);
     if(window.Multi?.active)actions=Multi.assetMenu(m);
     if(managing())actions=[['预览素材',preview,m.offline||['lut','preset','fx'].includes(m.kind)]];
+    if(m.audio&&!m.stem)actions.push(['分离人声与背景…',()=>Speech.asset(m),m.offline]);
     if(m.kind!=='fx'){
       actions.push(null,['重新链接…',()=>choose('link',id)],['重命名…',()=>promptName('素材显示名称',m.name,name=>edit('rename',{id,name}))]);
       if(visual)actions.push([m.effect?'取消特效分类':'标为外部特效',()=>edit('effect',{id,effect:!m.effect})]);
@@ -398,6 +399,26 @@ const Library=(()=>{
     select(l.id,false);changed(true);go(axisInfo().source(start+Math.min(.08,length/4)));
     if(canLook(l)&&!green)MixMonitor.move(true);
     toast('已加入 '+lanes[track][0]+' · '+m.name+'　'+l.length.toFixed(1)+' 秒')
+  }
+  function insertPack(assets,pose,transition,at){
+    if(window.Multi?.active||reviewActive||!enter())return;
+    const total=cutPlan.duration;
+    if(total<.1)throw Error('请先保留一段画面。');
+    if((clip.layers?.length||0)+assets.length>60)throw Error('每条切片可放置 60 项素材。');
+    const cuts=[];let t=0;
+    for(const [a,b] of cutPlan.ranges){if(t>0)cuts.push(Math.round(t*1000));t+=b-a}
+    const plan=VupCore.plan(assets,1000,at*1000,Math.round(total*1000),transition,cuts);
+    const nodes=plan.rows.map(({m,start,len,off})=>{
+      const audio=m.kind==='audio',s=start/1000,length=len/1000;
+      const above=(clip.layers||[]).some(l=>l.track==='v2'&&l.enabled!==false&&l.start<s+length&&s<l.start+l.length);
+      const row={id:fresh(),asset:m.id,name:m.name,track:audio?'a3':above?'v3':'v2',start:s,
+        length,offset:off,enabled:true,follow:true,...(audio?{sound:true,volume:63}:pose)};
+      bindTime(row);return row
+    });
+    pauseMedia();beforeChange();(clip.layers??=[]).push(...nodes);
+    select(nodes[0].id,false);changed(true);go(axisInfo().source(plan.view/1000));
+    if(nodes[0].track!=='a3')MixMonitor.move(true);
+    toast('已添加 '+nodes.map(x=>x.name).join(' · ')+(plan.cut!=null?'　已对齐剪点':'')+'　Ctrl+Z 撤销')
   }
   function remove(l=active()){
     if(!l)return;
@@ -637,6 +658,6 @@ const Library=(()=>{
   window.addEventListener('blur',menuClose);
   $('homeAssets').onclick=()=>manage(!managing());
   return {get opened(){return opened()},get selected(){return selected},get chosen(){return chosen},get items(){return items},get effects(){return fx},lanes,manage,menu,render,endDrag,
-    load,reset,toggle,buttons,activate,assign,choose,add,select,insert,active,target,layerName,label,canLook,
+    load,reset,toggle,buttons,activate,assign,choose,add,select,insert,insertPack,active,target,layerName,label,canLook,
     get,urls,keys,rows,draw,fileTarget,menuClose,changed,remove,duplicate,split,promptName,paneChange,setGroup,highlight,followCuts,bindTime}
 })();

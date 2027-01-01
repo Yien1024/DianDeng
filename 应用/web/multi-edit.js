@@ -180,7 +180,7 @@ Object.assign(BoardDesk.prototype,{
     const trackAudio=this.items.find(q=>b.kind(q)==='audio'),pickedAudio=b.kind(c||{})==='audio'?c:trackAudio;
     const dest=b.track(pickedAudio?.track||this.trackId),src=dest?.kind==='audio'?dest:b.lanes('audio').find(q=>q.id===(d.trigger||'a1'))||b.lanes('audio')[0];
     const editAudio=(name,key)=>[name,()=>{if(pickedAudio)this.select([pickedAudio.id],pickedAudio.id,false);return this.command(key)},!pickedAudio];
-    const retime=[act('匹配源帧　 F','match'),act('定格当前画面…','freeze'),act('倒放合成…','reverse',!n),act('动画与淡化预设…','motion',!n),act('找回声音 / 铺开录音轨…','expandAudio',!this.originalAudio(c))];
+    const retime=[act('匹配源帧　 F','match'),act('定格当前画面…','freeze'),act('倒放合成…','reverse',!n),act('动画与淡化预设…','motion',!n),act('分离人声 / 恢复原混音…','splitSpeech'),act('找回声音 / 铺开录音轨…','expandAudio',!this.originalAudio(c))];
     const quick=[act('波纹剪掉片头到播放头　 Q','trimHead'),act('波纹剪掉播放头到片尾　 W','trimTail')];
     const merges=[act('接回连续切口　 Alt+J','stitch',!n),act('合成为新素材…','compound',!n),sep,act('编组　 Ctrl+G','group',n<2),act('取消编组　 Ctrl+Shift+G','ungroup',!this.items.some(c=>c.group))];
     const joins=[act('链接选中片段　 Ctrl+Alt+L','link',n<2),act('解除链接','unlink',!this.items.some(c=>c.link))];
@@ -206,7 +206,7 @@ Object.assign(BoardDesk.prototype,{
     else if(kind==='audio')choices=[
       act('打开混音器','mixPage'),['音轨效果 · '+b.num(src)+' '+src.name,()=>{this.right('inspector',true);this.track('pick',src.id)}],
       ['总线与输出限幅',()=>{this.right('inspector',true);this.track('pick','$main')}],newRows[1],sep,
-      act('找回声音 / 铺开录音轨…','expandAudio',!this.originalAudio(c)),editAudio('测量与响度标准化…','loudness'),editAudio('音量包络与淡化…','motion'),
+      act('分离人声 / 恢复原混音…','splitSpeech'),act('找回声音 / 铺开录音轨…','expandAudio',!this.originalAudio(c)),editAudio('测量与响度标准化…','loudness'),editAudio('音量包络与淡化…','motion'),
       act('检测并修剪停顿…','silence'),act('本机听写为字幕…','listen',!bootInfo?.voice),sep,
       ['把 '+b.num(src)+' 设为配乐避让的主声',()=>this.track('trigger',src.id)],['清除所有独奏',()=>this.track('enableAll',src.id)],
       act(this.player.sound.mute?'恢复监听':'静音监听','mute')];
@@ -328,6 +328,8 @@ Object.assign(BoardDesk.prototype,{
         case 'compound':case 'reverse':await this.compound(k==='reverse');return;
         case 'freeze':this.freezeStill();return;
         case 'match':await this.matchSource();return;
+        case 'vup':VupKit.open();return;
+        case 'splitSpeech':Speech.pick();return;
         case 'expandAudio':this.expandAudio();return;
         case 'syncMove':case 'syncSlip':this.pause();if(this.change(()=>b.syncToMate(c,k==='syncSlip')))this.seek(clamp(this.pos,c.start,b.end(c)-1));return;
         case 'chapter':this.chaptersAt(this.pos,el);return;
@@ -338,6 +340,9 @@ Object.assign(BoardDesk.prototype,{
         case 'duplicate':this.copyItems();this.paste('over',Math.max(...this.clipboard.map(x=>b.end(x))));return;
         case 'group':case 'link':case 'ungroup':case 'unlink':this.change(()=>b.link(items,k.includes('group')?'group':'link',!k.startsWith('un')));return;
         case 'enabled':{
+          if(items.some(q=>q.stemSet||q.stemOff!=null)){
+            this.change(()=>StemEdit.enableSelection(b,items));return
+          }
           const state=c?.enabled===false;changeAll(q=>q.enabled=state);return
         }
         case 'nudgeL':case 'nudgeR':if(items.length)this.change(()=>b.move(items,k==='nudgeL'?-1:1),'nudge');return;

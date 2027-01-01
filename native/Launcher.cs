@@ -17,8 +17,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly:AssemblyTitle("点灯")]
 [assembly:AssemblyDescription("本地直播回放高光与初剪")]
 [assembly:AssemblyProduct("点灯 · 直播切片")]
-[assembly:AssemblyVersion("0.14.0.0")]
-[assembly:AssemblyFileVersion("0.14.0.0")]
+[assembly:AssemblyVersion("0.16.0.0")]
+[assembly:AssemblyFileVersion("0.16.0.0")]
 namespace LightCut {
 static class Desktop {
     [STAThread]
@@ -83,7 +83,7 @@ sealed class Studio : Form {
     readonly UTF8Encoding utf8=new UTF8Encoding(false);
     readonly HashSet<string> folders=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> packages=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    readonly HashSet<string> allowed=new HashSet<string>{"hello","inspect","analyze","open","forget","save","music","clean","cache","posters","read","preview","plan","export","cancel","strip","waveform","narrow","insideSpan","rankSpan","spanEvidence","digestExport","pluginsList","pluginsRead","pluginsAdd","pluginsRemove","pluginsExport","assetList","assetCue","assetImport","assetEdit","assetWindow","grade","savePreset"};
+    readonly HashSet<string> allowed=new HashSet<string>{"hello","inspect","analyze","open","forget","save","music","clean","cache","posters","read","preview","plan","export","cancel","strip","waveform","narrow","insideSpan","rankSpan","spanEvidence","digestExport","pluginsList","pluginsRead","pluginsAdd","pluginsRemove","pluginsExport","speechSample","speechSplit","assetList","assetCue","assetPack","assetImport","assetEdit","assetWindow","grade","savePreset"};
     readonly string input;
     string lastOutput="";
     bool ready=false,closing=false,asked=false;
@@ -387,6 +387,8 @@ sealed class Studio : Form {
             if(!allowed.Contains(cmd)&&!new[]{"exchange","exchangePlan","exchangeLocate","boardList","boardOpen","boardSave","boardFocus","boardPlans",
                  "boardContext","boardWindow","boardPeaks","boardFilm","boardLoudness","boardPreview","boardExport","boardCompound","boardCaptions","boardSilence"}.Contains(cmd))
                 throw new ArgumentException("不支持此操作。");
+            if(cmd=="speechSplit" && data.ContainsKey("folder") && !String.IsNullOrEmpty((string)data["folder"]) && !folders.Contains((string)data["folder"]))
+                throw new ArgumentException("请先选择分轨保存位置。");
             if((cmd=="digestExport" || cmd=="exchange" || cmd=="export" || cmd=="savePreset" || cmd=="boardExport") && !folders.Contains((string)data["folder"]))
                 throw new ArgumentException("请先选择导出位置。");
             if(engine.HasExited){Error(id,"处理引擎没有运行，请重新打开点灯。");return;}

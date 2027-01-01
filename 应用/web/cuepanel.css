@@ -2,16 +2,76 @@
 #assetPanel .binTools #showCues .ic{width:14px;height:14px}
 #assetPanel .binTools{container-type:inline-size}
 @container (max-width:326px){#assetPanel .binTools #addAsset .ic,#assetPanel .binTools #importFx .ic,#assetPanel .binTools #showCues .ic{display:none}#assetPanel .binTools #addAsset,#assetPanel .binTools #importFx{font-size:12px;padding-inline:3px}}
-#modal.cueDialog{width:min(820px,94vw);max-width:94vw;padding:25px 29px;background:#222326;overflow:auto;max-height:94vh}
-#modal.cueDialog .cueNote{font-size:15px;color:#bdbdbf;margin:6px 0 24px}
-#modal .cueEntry{display:flex;align-items:center;gap:15px;height:67px;border-top:1px solid #3d3f43}
-.cueEntry>b{font-size:16px;min-width:88px}
-.cueEntry .cuePlay{background:#36383c;border-radius:50%;width:34px;height:34px;flex-shrink:0;padding:0}
-.cueWave{display:flex;flex:1;align-items:center;gap:3px;height:36px;overflow:hidden;margin-right:15px}
-.cueWave i{min-width:2px;flex:1;border-radius:2px;background:#969a9f}
-#modal .cueUse{background:transparent;border:1px solid #836a4c;color:#f4c777;font-size:14px}
-#modal .cueUse:hover,#modal .hearing .cuePlay,#modal .cuePlay:hover{background:#efbc70;color:#201f1e}
-#modal .cueEntry.hearing .cueWave i,#modal .cueEntry:hover .cueWave i{background:#efbd74}
-.cueBottom{display:flex;align-items:center;justify-content:space-between;color:#aaaeb3;border-top:1px solid #3d3f43;padding-top:20px;font-size:13px}
-@media(max-height:670px){#modal .cueEntry{height:55px}#modal.cueDialog .cueNote{margin-bottom:8px}}
-@media(max-width:680px){#modal .cueEntry{gap:9px}.cueWave{margin:0;gap:1px}.cueEntry>b{min-width:62px;font-size:14px}}
+#menuBar #vupOpen{gap:4px;color:#f3e4d3;margin-left:3px}
+#vupOpen .ic,#mbVup .ic{color:#f4c680}
+#multiDesk #mTabs #mName{position:relative;left:auto;transform:none;flex:0 1 auto;overflow:hidden;min-width:48px}
+#multiDesk #mTabs #mName b{white-space:nowrap;min-width:0}
+#multiDesk #mTabs .mbButton{flex-shrink:0}
+@media(max-width:1040px) and (min-width:901px){#multiDesk #mTabs .mbButton:not(#mbVup):not(#mbSpeech) .ic{display:none}}
+@media(max-width:900px){#multiDesk #mTabs #mbSpeech .ic{display:block}#menuBar>button:not(.brand){padding-inline:6px}}
+#modal.vupDialog{color:#dbdbe0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;width:min(1120px,95vw);max-width:96vw;height:clamp(440px,83vh,704px);max-height:95vh;overflow:hidden;padding:0;background:#232327;border:1px solid #49494c;border-radius:7px}
+.vupDialog h2{font-size:16px;height:47px;padding:0 18px;margin:0;background:#2a2a2f}
+.vupDialog h2>.ic{color:#ffcc71;width:18px}
+.vupDialog button,.vupDialog label,.vupDialog select,.vupDialog input,.vupDialog output{font-size:12px;border-radius:4px}
+.vupDialog button .ic{width:15px;height:15px;flex:none}
+.vupDialog .primary,.vupDialog .secondary,.vupDialog .flat{height:30px;min-width:0;padding:0 12px;gap:5px}
+.vupDialog small{font-size:11px;color:#a5a6af}
+#vkGroups,.vkBar,#vkHeader{display:flex;align-items:center;gap:9px;min-width:0}
+#vkGroups{padding:0 12px;gap:6px;background:#2a2a2f;border-bottom:1px solid #151517;overflow-x:auto}
+#vkGroups button{height:37px;color:#c5c5cb;padding:0 10px;gap:5px;border-radius:0;border-bottom:2px solid transparent}
+#vkGroups button:hover{background:#ffffff08}
+#vkGroups button[aria-pressed=true]{color:#ffcf7a;border-color:#ffcc71}
+.vkBody{display:grid;grid-template-columns:minmax(314px,37%) minmax(0,1fr);min-height:0}
+#vkList{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;overflow:auto;align-content:start;border-right:1px solid #121215;background:#1d1d21}
+#vkList .vkTile{position:relative;min-width:0;border:1px solid transparent;padding:0;gap:0;background:#2c2d32;color:#e0e0e5;display:flex;flex-direction:column;border-radius:5px;overflow:hidden}
+#vkList .vkTile b{font-size:12px;line-height:30px;font-weight:500}
+#vkList .vkTile img{width:100%;height:auto;aspect-ratio:1.28;min-height:0;object-fit:contain;background:#393a41}
+#vkList .vkTile:hover{border-color:#838389}
+#vkList .vkTile[aria-pressed=true]{color:#ffda90;border-color:#f5c266;background:#483b28}
+#vkList.sounds{display:flex;flex-direction:column;gap:5px}
+#vkList.sounds .vkTile{flex-direction:row;min-height:47px;gap:12px;justify-content:flex-start;flex-shrink:0;padding:0 12px}
+#vkList.sounds .vkTile b{min-width:56px;text-align:left}
+.vkWave{display:flex;height:40px;flex:1;align-items:center;justify-content:space-between;gap:1px;min-width:0;max-width:100%;color:#9abaaf}
+.vkWave i{height:5px;flex:1;min-width:1px;background:currentColor;border-radius:2px;max-width:4px}
+[aria-pressed=true] .vkWave{color:#eab96f}
+.vkDetail{display:flex;flex-direction:column;gap:9px;min-height:0;padding:11px 18px 14px}
+#vkHeader b{font-size:15px;font-weight:600}
+#vkMeta,#vkTip,.vkBar label,.vkBar output,#vkHint{font-size:12px;color:#b7b7bf}
+#vkHint{line-height:18px;min-height:18px}
+#vkScreen{flex:1;min-height:0;background:#111114;display:flex;justify-content:center;align-items:center;overflow:hidden;border-radius:3px}
+#vkStage{position:relative;background:repeating-conic-gradient(#37383f 0% 25%,#32333a 0% 50%) 0 / 28px 28px;overflow:hidden;touch-action:none}
+#vkStage.move{cursor:move}
+#vkStage.taking{cursor:crosshair}
+#vkStill{position:absolute;inset:0;width:100%;height:100%}
+#vkMovie{background:transparent;border-radius:0;margin:0;position:absolute;display:block;max-width:none;max-height:none;pointer-events:none;object-fit:fill;transform-origin:50% 50%}
+#vkDots i{position:absolute;transform:translate(-50%,-50%);border:2px solid #ffdb83;background:#20150980;box-shadow:0 0 0 1px #070709;border-radius:50%;width:12px;height:12px}
+#vkSound{position:absolute;inset:0;display:grid;place-items:center;background:#16171be6}
+#vkSound button{color:#f9cb81;width:82%;height:70%;justify-content:space-evenly;flex-direction:column}
+#vkSound .vkWave{flex:none;width:90%;transform:scaleY(2)}
+#vkSound .ic{width:22px;height:22px}
+#vkEyes.taking{background:#614821;color:#ffdb92;border-color:#d8a255}
+#vkSize{flex:1;width:auto;min-width:40px}
+#vkPercent{width:34px;color:#edcc8f}
+#vkAngle{width:67px;height:27px;padding:3px 6px}
+#vkMatch{border-top:1px solid #39393f;padding-top:10px}
+#vkMatch label{display:inline-flex;gap:6px;align-items:center;color:#ddd}
+#vkMatch input{accent-color:#edbe6d;margin:0;width:14px;height:14px}
+#vkCue{width:140px;height:29px}
+#modal.vupDialog footer{padding:12px 18px;border-top:1px solid #3c3c42;background:#2a2a2e}
+#vkUse{min-width:125px}
+@media(max-width:1040px),(max-height:730px){
+ .vkDetail{padding:8px 14px 10px;gap:6px}
+ #vkList{padding:10px;gap:7px}
+ #modal.vupDialog{height:92vh}
+ #vkGroups button{padding:0 8px;height:33px}
+ .vupDialog h2{height:41px}
+ #modal.vupDialog footer{padding:10px 14px}
+ .vupDialog .primary,.vupDialog .secondary,.vupDialog .flat{padding:0 8px;height:28px}
+}
+@media(max-width:880px){
+ #vkGroups{gap:2px}
+ #vkGroups button{padding:0 6px}
+ .vkBody{grid-template-columns:276px minmax(0,1fr)}
+ #vkMatch small,#vkMeta{display:none}
+ #vkTools{gap:5px}
+}

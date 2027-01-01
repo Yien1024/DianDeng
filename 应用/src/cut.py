@@ -40,7 +40,7 @@ def plan(meta,clip,all_lines,settings,quiet=(),*,continuous=False):
     if continuous:
         # A rough continuous range has one source interval. Only subtitle edits carry over.
         a,b=(clamp_time(clip[k],meta['duration']) for k in ('a','b'))
-        if not .25<=round(b-a,3)<=1800.001:raise ValueError('连续选段须在原片内，最长 30 分钟。')
+        if not .25<=round(b-a,3)<=1920.001:raise ValueError('连续选段须在原片内，含手动留边最长 32 分钟。')
         clip={k:v for k,v in clip.items() if k in ('a','b','t','edits','timing','extra')}
         settings={}
     else:a,b=validate_range(meta,clip['a'],clip['b'])
@@ -370,6 +370,27 @@ def write_markers(dest,spots):
                         csv_safe(' / '.join(x.get('signals',[]))),csv_safe(x.get('reason','')),'是' if x.get('starred') else ''])
 
 
+def write_review_points(dest,project,clips):
+    """Save a second source-time index without turning lamps into cuts."""
+    import fullspan
+    rows=[]
+    for chapter,clip in enumerate(clips,1):
+        if not (clip.get('continuous') or clip.get('members')):continue
+        a,b=clip['a'],clip['b']
+        shift=clip.get('origin',a)-a
+        lamps=fullspan.landmarks(project,a,b,clip)
+        for m in lamps:
+            rows.append([chapter,csv_safe(clip.get('title','')),csv_safe(m['title']),
+                         timecode(shift+m['t'],'exact'),timecode(m['t']-a,'exact'),
+                         timecode(shift+a,'exact'),timecode(shift+b,'exact')])
+    if not rows:return False
+    with Path(dest).open('x',encoding='utf-8-sig',newline='') as f:
+        w=csv.writer(f)
+        w.writerow(['章节','章节标题','看点','原片看点时间','章内位置','原片入点','原片出点'])
+        w.writerows(rows)
+    return True
+
+
 def export_batch(job,project,clips,settings,cache,folder,mode='videos'):
     if mode not in ('markers','fullsub','timeline','srt','videos','handoff'): raise ValueError('导出方式无效。')
     root=Path(folder).resolve()
@@ -396,6 +417,9 @@ def export_batch(job,project,clips,settings,cache,folder,mode='videos'):
             dest=destination/'高光时间码.csv'
             write_markers(dest,clips)
             delivered.append(str(dest))
+            if any(c.get('continuous') or len(c.get('members') or [])>1 for c in clips):
+                points=destination/'段内看点.csv'
+                if write_review_points(points,project,clips):delivered.append(str(points))
         elif mode=='fullsub':
             dest=destination/'整场回放.srt'
             if not project['lines']: raise ValueError('这场回放没有识别出字幕。')

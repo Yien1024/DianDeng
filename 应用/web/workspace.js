@@ -2,13 +2,15 @@
 let lastRack='',currentMenu='',poolOn=true,inspectorOn=true,binOn=true,layoutSize=null;
 let poolFull=true, dualWanted=true, rawFollow=true, rawKey='', rawFrame=0, rawPending=null;
 const raw=$('raw');
+let rawSource=null,rawRequest=null,rawAuto=false;
 function clearSource(){
   raw.pause();cancelAnimationFrame(rawFrame);
   if(raw.hasAttribute('src')){raw.removeAttribute('src');raw.load()}
-  rawKey='';rawPending=null
+  cancel(rawRequest);rawRequest=null;rawAuto=false;
+  rawKey='';rawPending=null;rawSource=null
 }
 function rawTime(){
-  return clamp((videoSource?.a||0)+raw.currentTime,clip.a,clip.b)
+  return clamp((rawSource?.a||0)+raw.currentTime,clip.a,clip.b)
 }
 function displaySource(){
   if(!rawKey||!clip||!videoSource?.ready)return;
@@ -18,14 +20,36 @@ function displaySource(){
   $('rawDur').textContent=clock(clip.b-clip.a,false,true);
   if(!raw.paused&&t>=clip.b-.021)raw.pause()
 }
-function cueSource(t,reset=false){
+function setRawFile(value,t,play){
+  rawSource=value;rawPending=t;rawAuto=play;
+  const url=media(value.file);
+  if(raw.src!==url){raw.src=url;raw.load()}else if(raw.readyState)cueSource(t,false,play)
+}
+async function cueSource(t,reset=false,play=false){
   if(!clip||!videoSource?.ready||!rawKey)return;
-  if(reset)raw.pause();
-  let v=clamp(t,clip.a,Math.max(clip.a,clip.b-.036))-videoSource.a;
-  if(!raw.readyState){rawPending=v;return}
-  rawPending=null;
-  if(Math.abs(raw.currentTime-v)>.009)raw.currentTime=v;
-  displaySource()
+  if(reset){raw.pause();rawAuto=false}
+  t=clamp(t,clip.a,Math.max(clip.a,clip.b-.036));
+  const inside=s=>s&&t>=s.a-.0001&&t<s.b-(play?.06:0);
+  cancel(rawRequest);rawRequest=null;
+  if(!inside(rawSource)){
+    if(inside(videoSource)){setRawFile(videoSource,t,play);return}
+    const stamp=rawKey,key=currentKey();
+    const p=request('read',{key,...PreviewWindow.range(project.meta,t,clip,!videoSource.original),compatible:!videoSource.original});
+    rawRequest=p.reqId;rawPending=t;rawAuto=play;
+    try{
+      const v=await p;
+      if(stamp!==rawKey||key!==currentKey()||rawRequest!==p.reqId)return;
+      rawRequest=null;setRawFile(v,t,rawAuto)
+    }catch(e){
+      if(rawRequest===p.reqId){rawRequest=null;rawAuto=false;rawPending=null;if(!e.cancel)toast('源片预览加载失败')}
+    }
+    return
+  }
+  if(!raw.readyState){rawPending=t;rawAuto=play;return}
+  rawPending=null;rawAuto=false;
+  if(Math.abs(raw.currentTime-(t-rawSource.a))>.009)raw.currentTime=t-rawSource.a;
+  displaySource();
+  if(play)raw.play().catch(e=>{if(e.name!=='AbortError'&&rawKey)toast('源片暂时无法播放，请稍后重试')})
 }
 function sourceLayout(){
   let area=$('studio'),wide=innerWidth-(poolOn?$('leftPanel').offsetWidth:0)>=806;
@@ -40,10 +64,9 @@ function sourceLayout(){
   $('rawFollow').classList.toggle('lit',rawFollow);
   raw.muted=muted;
   if(rawKey!==stamp){
-    rawKey=stamp;raw.pause();rawPending=clamp(where,clip.a,clip.b-.04)-videoSource.a;
-    let url=media(videoSource.file);
-    if(raw.src!==url){raw.src=url;raw.load()}else cueSource(where)
-  }else if(raw.paused&&(rawFollow||raw.currentTime+videoSource.a<clip.a||raw.currentTime+videoSource.a>clip.b))cueSource(where);
+    rawKey=stamp;raw.pause();
+    setRawFile(videoSource,clamp(where,clip.a,clip.b-.04),false)
+  }else if(raw.paused&&(rawFollow||raw.currentTime+rawSource.a<clip.a||raw.currentTime+rawSource.a>clip.b))cueSource(where);
   displaySource()
 }
 function updateSource(){
@@ -55,14 +78,17 @@ function toggleSource(){
   if(!raw.paused){raw.pause();return}
   pauseMedia();
   raw.muted=muted;
-  if(rawTime()>=clip.b-.065)cueSource(clip.a);
-  raw.play().catch(e=>{if(e.name!=='AbortError'&&rawKey)toast('源片暂时无法播放，请稍后重试')})
+  const at=rawPending??rawTime();
+  cueSource(at>=clip.b-.065?clip.a:at,false,true)
 }
 function rawTick(){
   if(raw.paused||!rawKey)return;
   displaySource();rawFrame=requestAnimationFrame(rawTick)
 }
-raw.addEventListener('loadedmetadata',()=>{if(rawKey&&videoSource){cueSource(rawPending==null?where:rawPending+videoSource.a)}});
+raw.addEventListener('loadedmetadata',()=>{if(rawKey&&rawSource&&!rawRequest)cueSource(rawPending??where,false,rawAuto)});
+raw.addEventListener('ended',()=>{
+  if(rawKey&&rawSource&&clip&&rawSource.b<clip.b-.04)cueSource(rawSource.b,false,true)
+});
 raw.addEventListener('play',()=>{video.pause();music.pause();$('rawPlay').innerHTML=ic('pause');cancelAnimationFrame(rawFrame);rawTick()});
 raw.addEventListener('pause',()=>{cancelAnimationFrame(rawFrame);$('rawPlay').innerHTML=ic('play');displaySource()});
 raw.addEventListener('seeked',displaySource);

@@ -1,0 +1,46 @@
+body.home #speechOpen,body:has(#editTools[hidden]) #speechOpen,body.inDesk #speechOpen{display:none}
+#menuBar #speechOpen{color:#d6e9e6;gap:5px;margin-left:4px}
+#speechOpen .ic,#mbSpeech .ic{color:#84cdbf}
+.dialog.speechDialog{width:min(676px,95vw);padding:20px 22px;background:#252529;max-height:95vh;overflow:auto}
+.speechDialog h2{margin:0 0 14px;font-size:16px;letter-spacing:.2px}
+.speechDialog button,.speechDialog label,.speechDialog select{font-size:12px}
+.speechDialog button .ic{width:15px;height:15px;flex:none}
+.speechDialog button{min-height:27px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.spRow,.spHead{display:flex;align-items:center;gap:10px;min-width:0}
+.spHead{padding:12px 0;border-top:1px solid #3b3b40;justify-content:space-between}
+.spHead b{font-size:14px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.spHead span,.spRow,.spNote{font-size:12px;color:#acaeb6}
+.spHead span{color:#81cdbc;flex:none}
+.spRow>label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.spRow select{height:29px;max-width:150px;padding:2px 6px;min-width:85px}
+#spLength,#spTimer,#spLevelText{font:12px Consolas,monospace;color:#e1e2e7;font-variant-numeric:tabular-nums;white-space:nowrap}
+.spMonitor{background:#18191c;margin:16px 0 14px;padding:13px;border:1px solid #101114;border-radius:5px}
+#spHint,#spFolder{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spHint{color:#bdc1c7}
+#spTest,#spChoose,#spSolo,#spZero{flex:none}
+.spTracks{display:flex;align-items:center;margin:12px 0;gap:10px}
+.spTracks[hidden],.spSwitch[hidden],.speechDialog [hidden]{display:none!important}
+#spPlay{flex:none;background:#313236;width:29px;border-radius:50%}
+#spPlay .ic{width:18px;height:18px}
+.spNames{display:grid;grid-template-rows:repeat(2,36px);font-size:12px;line-height:36px;color:#85d8bf}
+.spNames span+span{color:#a8b8df}
+#spGraph{position:relative;flex:1;height:72px;background:#222d2d}
+#spGraph canvas{display:block;width:100%;height:36px;padding:2px 0}
+#spGraph canvas+canvas{background:#282b36}
+#spGraph input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0;width:100%;height:100%}
+#spGraph:focus-within{outline:1px solid #e4bb77}
+#spLine{position:absolute;top:0;bottom:0;background:#ffd371;width:1px;pointer-events:none}
+.spSwitch{gap:3px}
+.spSwitch button{flex:1;color:#c2c2c8;background:#303136;border-radius:3px;border:1px solid transparent}
+.spSwitch button[aria-pressed=true]{border-color:#558f85;color:#a4efdc;background:#24463f}
+.spGain input{width:auto;flex:1;min-width:60px;accent-color:#83cdbc}
+#spLevelText{min-width:44px;color:#9fe1ce}
+.spNote{margin:9px 0 12px;font-size:11.5px;line-height:1.65}
+.spDest{padding:11px 0 13px;border-block:1px solid #3b3b40}
+#spFolder{max-width:360px;direction:rtl;text-align:left;unicode-bidi:plaintext;color:#dadbe0}
+.spBottom{margin-top:15px;gap:8px}
+.spBottom button{flex:none;height:30px}
+#spSize{color:#babbc2}
+.speechDialog .secondary{border-radius:4px;padding:0 10px}
+@media(max-width:1260px){#multiDesk #mTabs .mbButton{padding-inline:6px}#mName{max-width:190px}}
+@media(max-width:1100px){#mbSpeech .ic{display:none}#multiDesk #mTabs .mbButton{padding-inline:5px}#mName{max-width:138px}}

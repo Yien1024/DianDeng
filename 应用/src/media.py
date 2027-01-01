@@ -256,11 +256,13 @@ def validate_range(meta,a,b):
     return a,b
 
 
-def proxy(job,meta,a,b,cache,compatible=False):
+def proxy(job,meta,a,b,cache,compatible=False,windowed=False):
     a,b=validate_range(meta,a,b)
     # Leave handles around a cut. For large files only remux the part being watched.
-    a=max(0,math.floor(a-9))
-    b=min(meta['duration'],math.ceil(b+9))
+    start,stop=a,b
+    pad=4 if windowed else 9
+    a=max(0,math.floor(a-pad))
+    b=min(meta['duration'],math.ceil(b+pad))
     can_copy=not compatible and meta['video']=='h264' and meta['format'] in ('yuv420p','yuvj420p') and meta['width']<=4096
     use_copy=can_copy and (b-a)*meta['bytes']/max(1.,meta['duration'])<620_000_000
     base=f"p_{meta['id']}_{a}_{int(b*100)}_{int(use_copy)}.mp4"
@@ -289,11 +291,16 @@ def proxy(job,meta,a,b,cache,compatible=False):
             job.run(args,progress=lambda p:job.report(p,'准备片段'),seconds=b-a,timeout=360)
             if not tmp.exists() or tmp.stat().st_size<1024: raise RuntimeError('预览没有画面。')
         except RuntimeError:
-            if use_copy: return proxy(job,meta,a+9 if a>0 else 0,b-9 if b<meta['duration'] else b,cache,True)
+            if use_copy:return proxy(job,meta,start,stop,cache,True,windowed)
             raise
         if not path.exists(): tmp.replace(path)
     finally: tmp.unlink(missing_ok=True)
-    trim_cache(cache,base)
+    if windowed:
+        # Leave room for the source user's next export. Only generated proxies
+        # are eligible for eviction, never project data or imported materials.
+        cap=max(190_000_000,min(620_000_000,shutil.disk_usage(cache).free//4))
+        trim_cache(cache,base,max_bytes=cap)
+    else:trim_cache(cache,base)
     return dict(file=base,a=a,b=b,original=use_copy)
 
 

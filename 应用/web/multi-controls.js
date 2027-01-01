@@ -73,7 +73,7 @@ class BoardControls{
     if(media)s+='<div class="mbRate"><span>速度 %</span><input type="number" step="1" min="25" max="400" data-field="rate" data-default="100">'+
         [50,100,150,200].map(n=>'<button class="mbMini" data-speed="'+n+'">'+(n/100)+'×</button>').join('')+'</div>';
     if(media)s+='<div class="mbRow">'+mbButtons([['match','匹配源帧'],...(kind==='video'?[['freeze','定格']]:[]),['reverse','倒放合成']])+'</div>';
-    if(media&&kind==='video'&&this.app.originalAudio(c))s+='<div class="mbRow">'+mbButtons([['expandAudio','找回声音 / 铺开录音轨','mixer']])+'</div>';
+    if(media&&kind==='video'&&this.app.originalAudio(c))s+='<div class="mbRow">'+mbButtons([['splitSpeech','分离人声','wave'],['expandAudio','铺开录音轨','mixer']])+'</div>';
     if(media&&kind==='audio')s+='<div class="mbRow">'+mbCheck('loop','循环素材')+'</div>';
     if(kind!=='fx')s+='<div class="mbTimes">'+time('fi','淡入 / 秒')+time('fo','淡出 / 秒')+'</div>';
     return mbSection('timing','时间与速度',s,true)
@@ -97,6 +97,7 @@ class BoardControls{
     if(k==='audio'){
       body+=mbSection('sound','片段音频',mbField('db','音量 dB',0,-60,18,.1,true)+mbChannels()+mbField('pan','左右平衡',0,-100,100)+
          '<div class="mbRow">'+mbButtons([['loudness','响度标准化','levels'],['silence','检测停顿'],['bus','轨道效果']])+'</div>'+
+         '<div class="mbRow">'+mbButtons([['splitSpeech',c.stemSet?'切换原混音 / 分轨':'分离人声和背景','wave']])+'</div>'+
          '<div class="mbInfo">双击波形内的音量线，加一个关键帧。</div>');
       const origin=this.app.originalAudio(c);
       if(origin?.tracks.length>1){

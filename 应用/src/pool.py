@@ -150,7 +150,7 @@ def inspect(job,path):
             if not w or not h or max(w,h)>16384 or w*h>80_000_000:raise ValueError('素材尺寸无效或过大。')
             codec=v.get('codec_name')
             alpha=bool(str(v.get('pix_fmt','')).startswith(('yuva','rgba','bgra','abgr','argb','gbrap','ya','pal8','ayuv')) or
-                       str(v.get('tags',{}).get('alpha_mode',''))=='1' or ext=='.gif')
+                       any(str(k).lower()=='alpha_mode' and str(z)=='1' for k,z in v.get('tags',{}).items()) or ext=='.gif')
             if alpha and codec in ('vp8','vp9'):m['vpx']='libvpx-vp9' if codec=='vp9' else 'libvpx'
             m.update(kind='image' if ext in IMAGE else 'video',width=w,height=h,vi=v['index'],alpha=alpha,codec=codec)
         else:m.update(kind='audio',codec=a.get('codec_name',''))
@@ -172,6 +172,13 @@ def resize(width,height):
     return f"scale=w='min({width},iw)':h='min({height},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2:flags=bicubic,setsar=1"
 
 
+def proxy_key(m):
+    # Older releases missed uppercase Matroska ALPHA_MODE tags and wrote opaque proxies.
+    if m.get('vpx') and m.get('alpha'):
+        return hashlib.sha256((m['hash']+'-rgba').encode()).hexdigest()[:20]
+    return m['hash']
+
+
 def proxy_file(job,base,m,start,seconds,report):
     if m['kind'] not in ('audio','video','image'):return ''
     folder=root(base)/'预览'
@@ -179,7 +186,7 @@ def proxy_file(job,base,m,start,seconds,report):
     image=m['kind']=='image'
     audio=m['kind']=='audio'
     suffix='.png' if image else '.m4a' if audio else '.mp4'
-    path=folder/(m['hash']+'_'+str(round(start*1000))+'_'+str(round(seconds*1000))+suffix)
+    path=folder/(proxy_key(m)+'_'+str(round(start*1000))+'_'+str(round(seconds*1000))+suffix)
     with PROXY_LOCK:
         job.check()
         if path.is_file() and path.stat().st_size>0:return path.name
@@ -218,7 +225,7 @@ def prepare(job,base,m,report):
     m['proxy']=proxy_file(job,base,m,0,seconds,report)
     m['seconds']=seconds
     temp=folder/(uuid.uuid4().hex+'.png')
-    thumb=folder/(m['hash']+'_thumb.png')
+    thumb=folder/(proxy_key(m)+'_thumb.png')
     if not thumb.is_file():
         args=inargs(m)
         if m['kind']=='audio':
@@ -235,7 +242,7 @@ def prepare(job,base,m,report):
     m['thumb']=thumb.name if thumb.exists() else (m['proxy'] if m['kind']=='image' else '')
 
 
-def import_many(job,base,d):
+def import_many(job,base,d,builtins=None):
     files=d.get('paths') or []
     if not isinstance(files,list) or not 1<=len(files)<=MAX_BATCH:raise ValueError('一次可以选择 1～100 个文件。')
     done,errors=[],[]
@@ -250,6 +257,8 @@ def import_many(job,base,d):
         try:
             info=inspect(job,file)
             uid=info['id']
+            pack=(builtins or {}).get(str(file))
+            if pack:info.update(pack)
             with MUTEX:
                 db=catalog(base)
                 old=resolve(db,link,check=False) if link else next((x for x in db['items'].values() if x['hash']==uid),None)
@@ -260,6 +269,12 @@ def import_many(job,base,d):
             with MUTEX:
                 db=catalog(base)
                 folder=d.get('bin','')
+                if pack:
+                    name='VUP 动效' if pack.get('effect') else '切片音效'
+                    folder=next((k for k,v in db['bins'].items() if v==name),'')
+                    if not folder and len(db['bins'])<120:
+                        folder=uuid.uuid4().hex[:16]
+                        db['bins'][folder]=name
                 info['bin']=folder if folder in db['bins'] else ''
                 if old:
                     uid=old['id']

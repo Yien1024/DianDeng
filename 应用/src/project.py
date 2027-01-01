@@ -17,6 +17,7 @@ import spots
 import words
 import profiles
 import fullspan
+import reviewpage
 import numpy as np
 
 ALGO='dd114'
@@ -90,9 +91,10 @@ def make_candidates(parts,sig,fx,scene,side,chats,duration):
         aux=scan.signal_lights(sig,fx,scene,side,chats,duration,max(2,maximum//5),result,parts)
         if len(result)>=maximum and aux:
             # Reserve a few places for events that have no words.
-            aux=[x for x in aux if (x['at']<0 or x['chat']>3 or x['kind']=='画面' or x['pts']>7.2)][:max(1,maximum//10)]
-            if aux: result=result[:maximum-len(aux)]
-        result+=aux[:max(0,maximum-len(result))]
+            aux=[x for x in aux if (x['at']<0 or x['chat']>3 or x['kind']=='画面' or x['pts']>7.2)]
+            aux=spots.spread_ranked(aux,max(1,maximum//10),duration,result)
+            if aux: result=spots.spread_ranked(result,maximum-len(aux),duration,aux)
+        result+=spots.spread_ranked(aux,max(0,maximum-len(result)),duration,result)
     for i,item in enumerate(result): item['rank']=i+1
     return result
 
@@ -117,6 +119,7 @@ class Store:
 
     def info(self):
         from pool import preview_cache
+        from dialogue import available
         history=read_json(self.pref,{})
         recents=[]
         for key in history.get('recent',[]):
@@ -127,7 +130,7 @@ class Store:
             recents.append(summary)
         return dict(recent=recents[:25],last=history.get('last',''),voice=self.voice,
                     cache=sum(p.stat().st_size for p in self.cache.glob('*.mp4') if p.is_file())+preview_cache(self.base),
-                    version='0.14.0')
+                    version='0.16.0',stems=available())
 
     def remember(self,key):
         with LOCK:
@@ -160,10 +163,11 @@ class Store:
         meta=data['meta']
         state=read_json(f/'编辑.json',{})
         self.remember(key)
-        if 'profiles' not in data:
+        if 'profiles' not in data or (data['options']['mode']!='chapters' and 'tight20' not in data['profiles']):
             review_titles(data)
             data['profiles']=profiles.build_profiles(data)
         fullspan.attach(data)
+        data['reviewRef']=reviewpage.reference(key)
         return dict(project=data,state=state,exists=Path(meta['path']).is_file())
 
     def save(self,key,state,rev=0):
@@ -177,13 +181,14 @@ class Store:
             if rev:self.revisions[key]=rev
         return True
 
-    def document(self,meta,options,lines,quiet,markers,sig,chatcount,warnings,job,draw=True,features=None):
+    def document(self,meta,options,lines,quiet,markers,sig,chatcount,warnings,job,draw=True,features=None,picture=None):
         key=check_tag(meta['id'])
         f=self.projects/key
         f.mkdir(parents=True,exist_ok=True)
         doc={'version':ALGO,'meta':meta,'options':options,'lines':lines,'quiet':quiet,
              'markers':markers,'wave':sig['amp'],'chatcount':chatcount,'warnings':warnings}
         if options.get('mode')!='chapters':
+            if picture:doc['picture']=picture
             doc['continuity']=fullspan.measure(doc,sig,*(features or ()))
         if draw:
             self.prepare_covers(meta,markers or [standby_spot(meta['duration'])],job)
@@ -243,7 +248,7 @@ class Store:
                     extract_sound(job,meta,pcm_path,lambda v:job.report(v*.87,'读取交接视频','保留原始章节和时间码'))
                     pcm=np.memmap(pcm_path,dtype='<i2',mode='r')
                 sg=spots.signal_features(pcm,duration)
-                selected=meta['handoff']['items']
+                selected=meta['handoff']['items']+meta['handoff'].get('lamps',[])
                 q=scan.quiet_spans(sg,scan.from_lines(lines))
                 self.document(meta,options,lines,q,selected,sg,0,[],job)
             finally:
@@ -252,7 +257,7 @@ class Store:
                 except OSError:pass
             try:cache.rmdir()
             except OSError:pass
-            job.report(1,'已恢复章节',f'{len(selected)} 个原片标记')
+            job.report(1,'已恢复章节',f"{len(meta['handoff']['items'])} 章 · {len(selected)} 处看点")
             return self.open(key)
         failed_picture=[]
         weights=[.12,.30,.10,.10,.30] if mode=='listen' else [.22,.49,.21,0.,0.]
@@ -314,12 +319,13 @@ class Store:
                 if frames_path.exists() and frames_path.stat().st_size>=9216:
                     frames=np.memmap(frames_path,dtype=np.uint8,mode='r').reshape((-1,72,128))
                 if options['motion'] and frames is None and not failed_picture:failed_picture.append('没有读取到足够的画面变化。')
-                scene,side=spots.scene_features(frames,len(sig['voice']))
+                picture={}
+                scene,side=spots.scene_features(frames,len(sig['voice']),picture)
                 if mode=='listen' and not lines: failed_picture.append('没有识别到可用台词，已保留声音和画面线索。')
                 job.report(.933,'比较整场连续时段','覆盖 00:00:00 至 '+timecode(duration))
                 markers=make_candidates(parts,sig,fx,scene,side,chat,duration)
                 quiet=scan.quiet_spans(sig,rows or parts)
-                doc=self.document(meta,options,lines,quiet,markers,sig,int(chat[1].sum()),failed_picture,job,features=(fx,scene,side,chat,parts))
+                doc=self.document(meta,options,lines,quiet,markers,sig,int(chat[1].sum()),failed_picture,job,features=(fx,scene,side,chat,parts),picture=picture)
             except BaseException:
                 job.abort()
                 raise

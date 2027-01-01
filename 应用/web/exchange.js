@@ -30,7 +30,7 @@ const Exchange=(()=>{
     if(board&&!board.board.duration){toast('请先把素材放到时间线上');return}
     if(!board&&(!project?.meta||!clip||!available)){toast('请先打开一场可用的回放');return}
     if(review&&!compactRows.length){hideModal();toast('先在初剪里勾选要交给别人的章节');return}
-    if(review&&overBudget()){hideModal();toast('勾选时长已超过目标，请先收短章节或减少选择');return}
+    if(review&&budgetBlocked()){hideModal();toast('勾选时长已超过目标，请先收短章节或减少选择');return}
     if(board){board.pause();Library.menuClose()}else if(review)pauseReel();else pauseMedia();
     const stars=precise?state.clips.filter(c=>c.starred).sort((a,b)=>a.a-b.a):[];
     const scope=board?[['all','整条时间线'],['range','入出点或选区'],['clips','所选片段覆盖的范围']].filter(v=>board.extent(v[0])):
@@ -67,11 +67,7 @@ const Exchange=(()=>{
         return {...cfg,doc:board.d,start,end,name:title}
       }
       let clips;
-      if(review)clips=compactRows.map(x=>{
-        if(single)return FullSpan.outgoing(x);
-        let c=clipById(x.id);
-        return {id:x.id,a:x.a,b:x.b,t:x.t,title:x.title,edits:c?.edits,timing:c?.timing,extra:c?.extra}
-      });
+      if(review)clips=compactRows.map(Rough.outgoing);
       else clips=v('exScope')==='star'?stars:[clip];
       return {...cfg,key:currentKey(),clips,name:review?title:clips.length===1?clip.title:'精切收藏',settings:review?{}:pref()}
     };

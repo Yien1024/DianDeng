@@ -189,14 +189,28 @@ def signal_lights(sig,fx,scene,side,chats,duration,limit,existing=(),transcript=
     score=(1.35*near(w)+2.30*u+2.25*r+1.56*change+1.5*near(scene)+.31*side+3.9*boost+
            1.0*(near(u,2)>.45)*(near(w)>.46)+1.*(near(r,2)>.38)*(near(u,2)>.45))
     score+=np.minimum(1.6,np.log1p(laughs)*.95)
+    # A sequence of actions can be the whole event on a silent capture. Repeated
+    # keyframes do not count as new actions, and a lone flash earns no bonus.
+    if n>=5:
+        moves=np.convolve((scene>.38).astype(float),np.ones(5),'same')
+        score+=.84*np.minimum(1.,np.maximum(0.,moves-1)*.5)*np.minimum(1.,scene*1.6)
     threshold=1.43 if not transcript else 3.8
     if len(score)<=2: threshold=.8
+    from spots import period_count,credible_event,spread_ranked
     ids=np.argsort(-score)
+    bins=period_count(duration)
+    occupied={min(bins-1,int(x['t']*bins/duration)) for x in existing}
     candidates=[]
     stamps=[p['a'] for p in transcript]
-    for k in ids[:min(len(ids),max(400,90*limit))]:
+    silent=sig['quiet']<min(-34,sig['median']-13)
+    has_quiet=bool(np.any(silent) and not np.all(silent))
+    for k in ids:
         k=int(k)
         if score[k]<threshold:break
+        group=min(bins-1,int(k*bins/duration))
+        if len(candidates)>=limit:
+            if bins==1 or len(occupied)==bins or score[k]<2.1:break
+            if group in occupied:continue
         if duration>70 and (k<5 or k>duration-4):continue
         if any(abs(x['t']-k)<max(8,min(53,duration*.09)) for x in list(existing)+candidates): continue
         tags=[]
@@ -204,21 +218,21 @@ def signal_lights(sig,fx,scene,side,chats,duration,limit,existing=(),transcript=
         if u[k]>.54: tags+=['音调升高']
         if r[k]>.45: tags+=['连续短促发声']
         if change[k]>.53: tags+=['停顿后出声']
-        if scene[k]>.91: tags+=['画面突变']
+        if n>=5 and moves[k]>=2 and scene[k]>.38:tags+=['连续动作']
+        elif scene[k]>.91: tags+=['画面突变']
         if w[k]>.48: tags+=['声音增强']
         if not tags and scene[k]>.66: tags=['画面变化']
         if not tags: continue
         t0=max(0,k-12)
         t1=min(duration,k+7.8)
-        silent=sig['quiet']<min(-34,sig['median']-13)
-        if np.any(silent) and not np.all(silent):
+        if has_quiet:
             starts=np.flatnonzero(silent[max(0,(k-17)*10):max(0,(k-6)*10)])/10+max(0,k-17)
             ends=np.flatnonzero(silent[(k+4)*10:(k+13)*10])/10+k+4
             if len(starts)>0: t0=float(starts[np.argmin(abs(starts-(k-10.8)))])
             if len(ends)>0: t1=min(duration,float(ends[np.argmin(abs(ends-(k+7.2)))]))
         reason=' · '.join(tags[:3])
         title=tags[0]+('，'+tags[1] if len(tags)>1 else '')
-        kind='互动' if '弹幕密集' in tags else '画面' if '画面' in tags[0] else '高能'
+        kind='互动' if '弹幕密集' in tags else '画面' if '画面' in tags[0] or tags[0]=='连续动作' else '高能'
         at=-1
         if transcript:
             at=max(0,bisect.bisect_right(stamps,k)-1)
@@ -232,8 +246,11 @@ def signal_lights(sig,fx,scene,side,chats,duration,limit,existing=(),transcript=
                     title=quote(best['text'],19)
                     reason=quote(best['text'],38)
         if t1-t0<.36:continue
-        candidates.append(dict(id='g'+str(k*1000),t=float(k),a=round(float(t0),3),b=round(float(t1),3),kind=kind,signals=tags[:4],
-            title=title,setup='',reason=reason,via='信号',chat=int(counts[k:k+9].sum()),at=at,pts=round(float(score[k]),2)))
-        if len(candidates)>=limit: break
+        item=dict(id='g'+str(k*1000),t=float(k),a=round(float(t0),3),b=round(float(t1),3),kind=kind,signals=tags[:4],
+            title=title,setup='',reason=reason,via='信号',chat=int(counts[k:k+9].sum()),at=at,pts=round(float(score[k]),2))
+        if len(candidates)>=limit and not credible_event(item):continue
+        candidates.append(item)
+        occupied.add(group)
+    candidates=spread_ranked(candidates,limit,duration,existing)
     for j,x in enumerate(candidates): x['rank']=j+1
     return candidates

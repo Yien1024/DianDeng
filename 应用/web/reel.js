@@ -68,21 +68,17 @@ function sourceAtReview(t,preferNext=true){
 function reviewSourceView(){
   return (sequenceMode||reelSelected&&reelAt>=reelSelected.a-.04&&reelAt<=reelSelected.b+.04)?reelSelected:null
 }
-function previewRange(t,row){
-  let duration=project.meta.duration;
-  let a=row?row.a:Math.max(0,t-9),b=row?row.b:Math.min(duration,t+37);
-  if(b-a>115){a=Math.max(a,t-8);b=Math.min(b,t+76)}
-  if(b-a<.46){a=Math.max(0,a-1);b=Math.min(duration,b+1)}
-  return {a,b}
+function previewRange(t,row,compatible=false){
+  return PreviewWindow.range(project.meta,t,row,compatible)
 }
 function scheduleNext(){
-  if(FullSpan.active()&&reelSelected&&reelSource&&reelAt>=reelSelected.a&&reelAt<reelSelected.b){
-    if(reel.paused||reelPrefetch||reelSource.b-reelAt>18||reelSource.b>=reelSelected.b-.1)return;
+  if(reviewActive&&reelSelected&&reelSource&&reelAt>=reelSelected.a&&reelAt<reelSelected.b&&reelSource.b<reelSelected.b-.1){
+    if(reel.paused||reelPrefetch||reelSource.b-reelAt>10)return;
     let edge=reelSource.b,id=reelSelected.id,key=currentKey();
     if(reelStaged?.id===id&&reelStaged.v.a<edge&&reelStaged.v.b>=edge+.05)return;
-    let p=request('read',{key,...previewRange(edge,reelSelected),compatible:!reelSource.original});
+    let p=request('read',{key,...previewRange(edge,reelSelected,!reelSource.original),compatible:!reelSource.original});
     reelPrefetch=p.reqId;
-    p.then(v=>{if(FullSpan.active()&&currentKey()===key&&reelSelected?.id===id&&reelPrefetch===p.reqId)reelStaged={id,v}}).catch(()=>{}).finally(()=>{if(reelPrefetch===p.reqId)reelPrefetch=null});
+    p.then(v=>{if(reviewActive&&currentKey()===key&&reelSelected?.id===id&&reelPrefetch===p.reqId)reelStaged={id,v}}).catch(()=>{}).finally(()=>{if(reelPrefetch===p.reqId)reelPrefetch=null});
     return
   }
   if(!reviewActive||!sequenceMode||reelLoop||reel.paused||!reelSelected||reelSelected.b-reelAt>9.5)return;
@@ -105,7 +101,7 @@ async function fetchReel(t,compatible=false){
     if(!compatible&&reelStaged?.id===q?.id&&reelStaged&&reelStaged.v.a<=t&&reelStaged.v.b>=t+.03){
       v=reelStaged.v;reelStaged=null
     }else{
-      let p=request('read',{key:currentKey(),...previewRange(t,q),compatible});
+      let p=request('read',{key:currentKey(),...previewRange(t,q,compatible),compatible});
       reelReq=p.reqId;v=await p
     }
     if(!reviewActive||mine!==reelToken)return;
@@ -331,15 +327,19 @@ function drawReview(){
     else if(width>=40)label(q.continuous?'连续 '+clock(Math.round(q.b-q.a))+'  ·  '+q.title:(sequenceMode?'#'+pad(q.chapter)+'  ':'')+q.title,lx+5,lamp.y+lamp.h/2,lw-8,chose?'#20180c':'#dbdbe2');
     if(active){
       g.strokeStyle='#fe5043';g.lineWidth=1.7;g.strokeRect(lx+.7,lamp.y+1,Math.max(2,lw-.4),h-lamp.y-2);
-      if(q.continuous){
-        let delta=sequenceMode?-q.a:0;
-        for(const m of FullSpan.marks(q)){
+      if(q.continuous||Rough.multi(currentScope)){
+        let delta=sequenceMode?a-q.a:0;
+        for(const m of q.continuous?FullSpan.marks(q):Rough.lamps(q)){
           let k=px(m.t+delta);if(k<0||k>w)continue;
           g.fillStyle=m.kind==='手动'?'#86e4cf':'#ffca56';g.beginPath();g.moveTo(k-3.3,0);g.lineTo(k+3.3,0);g.lineTo(k+3.3,6);g.lineTo(k,9);g.lineTo(k-3.3,6);g.fill()
         }
         for(let i=0;i<2;i++){
           let a=(i?z:x);if(a<-1||a>w)continue;
-          box(a-1.5,lamp.y+2,3,lamp.h-4,'#ffe3a3')
+          box(a-1.5,lamp.y+2,3,lamp.h-4,'#ffe3a3');
+          if(width>=26&&!sequenceMode){
+            box(i?a-7:a+2,lamp.y+5,5,lamp.h-10,'#ad7127');
+            box(i?a-5:a+4,lamp.y+8,1,lamp.h-16,'#ffedbf')
+          }
         }
       }
       let k=px(t);g.fillStyle='#ffca56';g.beginPath();g.moveTo(k-5,0);g.lineTo(k+5,0);g.lineTo(k+5,7);g.lineTo(k,11);g.lineTo(k-5,7);g.fill()
@@ -373,8 +373,9 @@ function hitReview(e){
 $('rangeStage').onpointerdown=e=>{
   if(!rangeAxis||e.button!==0)return;
   const hit=hitReview(e),lane=$('rangeLabels').children[1].getBoundingClientRect();
-  const sliding=FullSpan.active()&&!sequenceMode&&hit.q&&e.clientY>=lane.top&&e.clientY<lane.bottom;
-  pauseReel();rangeDrag={start:e.clientX,id:e.pointerId,sliding:!!sliding,anchor:hit.t,a:reelSelected?.a,b:reelSelected?.b};$('rangeStage').setPointerCapture(e.pointerId)
+  const side=Rough.handle(hit,e);
+  const sliding=!side&&FullSpan.active()&&!sequenceMode&&hit.q&&e.clientY>=lane.top&&e.clientY<lane.bottom;
+  pauseReel();rangeDrag={start:e.clientX,id:e.pointerId,side,sliding:!!sliding,anchor:hit.t,source:reelSelected,prior:reelAt,a:reelSelected?.a,b:reelSelected?.b};$('rangeStage').setPointerCapture(e.pointerId)
 };
 $('rangeStage').onpointermove=e=>{
   if(!rangeAxis)return;
@@ -382,12 +383,24 @@ $('rangeStage').onpointermove=e=>{
   let tip=$('rangeTip');tip.textContent=clock(hit.t,true,true)+(hit.q?'　'+hit.q.title:'');tip.hidden=false;
   tip.style.left=clamp(hit.x,tip.offsetWidth*.5+1,hit.rect.width-tip.offsetWidth*.5-1)+'px';
   const lane=$('rangeLabels').children[1].getBoundingClientRect(),move=FullSpan.active()&&!sequenceMode&&hit.q&&e.clientY>=lane.top&&e.clientY<lane.bottom;
-  $('rangeStage').style.cursor=rangeDrag?.sliding?'grabbing':move?'grab':'crosshair';
+  const edge=rangeDrag?.side||Rough.handle(hit,e);
+  $('rangeStage').style.cursor=edge?'ew-resize':rangeDrag?.sliding?'grabbing':move?'grab':'crosshair';
+  if(rangeDrag?.side&&rangeDrag.source===reelSelected&&Math.abs(e.clientX-rangeDrag.start)>2){
+    const drag=rangeDrag,side=drag.side;
+    const raw=drag[side]+hit.time-drag.anchor;
+    const t=Rough.constrain({...reelSelected,a:drag.a,b:drag.b},side,e.shiftKey?raw:Math.round(raw*10)/10);
+    drag.target=t;reelSelected[side]=t;
+    tip.textContent=(side==='a'?'入点  ':'出点  ')+FullSpan.exact(t)+'  ·  '+durText(reelSelected.b-reelSelected.a);
+    tip.style.left=clamp(hit.x,tip.offsetWidth*.5+1,hit.rect.width-tip.offsetWidth*.5-1)+'px';
+    $('rngTiming').firstChild.textContent=FullSpan.rangeText(reelSelected);
+    reelAt=t;drawReview();return
+  }
   if(rangeDrag?.sliding&&Math.abs(e.clientX-rangeDrag.start)>3){
     const p=FullSpan.entry(),next=rangeDrag.a+hit.t-rangeDrag.anchor;
-    const x=round(clamp(e.shiftKey?next:Math.round(next),p.lo,p.hi-p.seconds));
+    const length=rangeDrag.b-rangeDrag.a;
+    const x=round(clamp(e.shiftKey?next:Math.round(next),p.lo,p.hi-length));
     rangeDrag.target=x;
-    reelSelected.a=x;reelSelected.b=round(x+p.seconds);reelSelected.origin=x;
+    reelSelected.a=x;reelSelected.b=round(x+length);reelSelected.origin=x;
     tip.textContent=FullSpan.rangeText(reelSelected)+'　·　整段平移';
     tip.style.left=clamp(hit.x,tip.offsetWidth*.5+1,hit.rect.width-tip.offsetWidth*.5-1)+'px';
     $('rngTiming').firstChild.textContent=FullSpan.rangeText(reelSelected);
@@ -399,11 +412,21 @@ $('rangeStage').onpointerup=e=>{
   if(!rangeDrag||!rangeAxis)return;
   let hit=hitReview(e),moved=Math.abs(rangeDrag.start-e.clientX)>3;
   const drag=rangeDrag;rangeDrag=null;$('rangeTip').hidden=true;
+  if(drag.source!==reelSelected)return;
+  if(drag.side&&drag.target!=null){
+    reelSelected.a=drag.a;reelSelected.b=drag.b;
+    Rough.change(drag.side,drag.target,true);return
+  }
   if(drag.sliding&&drag.target!=null){FullSpan.shift(drag.target);return}
   if(hit.q)selectReview(hit.q.id,{at:FullSpan.active()||moved||Number($('rangeZoom').value)>12?hit.t:hit.q.a});
   else seekReel(hit.t)
 };
-$('rangeStage').onpointercancel=()=>{if(rangeDrag?.sliding&&FullSpan.active())FullSpan.shift(rangeDrag.a);rangeDrag=null;$('rangeTip').hidden=true};
+$('rangeStage').onpointercancel=()=>{
+  const drag=rangeDrag;rangeDrag=null;$('rangeTip').hidden=true;
+  if(drag&&drag.source===reelSelected&&(drag.side||drag.sliding)){
+    reelSelected.a=drag.a;reelSelected.b=drag.b;reelSelected.origin=drag.a;reelAt=drag.prior;updateReview()
+  }
+};
 $('rangeStage').onpointerleave=()=>$('rangeTip').hidden=true;
 $('rangeStage').ondblclick=e=>{if(hitReview(e).q)editCurrentMark()};
 $('rangeStage').addEventListener('wheel',e=>{

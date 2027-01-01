@@ -272,7 +272,9 @@ def landmarks(doc,a,b,clip=None):
     """Internal navigation points. They never change the video edit list."""
     lamps=[]
     edits=(clip or {}).get('chapterNames',{})
+    members=(clip or {}).get('members')
     for m in doc.get('markers',[]):
+        if members is not None and m['id'] not in members:continue
         if not a<=m['t']<b:continue
         title=safe_title(m) or str(m.get('kind') or '高光')+'时刻'
         item={k:m[k] for k in ('a','b','t','id','pts','kind','treatment') if k in m}

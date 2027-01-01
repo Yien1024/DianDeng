@@ -32,7 +32,7 @@ def project_plan(store,q):
     source={x['id']:x for x in proj.get('markers',[])}
     for i,clip in enumerate(clips,1):
         if review:
-            clip={k:v for k,v in clip.items() if k in ('id','title','a','b','t','edits','timing','extra')}
+            clip={k:v for k,v in clip.items() if k in ('id','title','a','b','t','edits','timing','extra','members','chapterNames','pins')}
         s=dict(q.get('settings',{}))
         s.update(clip.get('settings') or {})
         if review:s={}
@@ -55,11 +55,12 @@ def project_plan(store,q):
         for j,p in enumerate(pieces,1):
             p.update(title=title if len(pieces)==1 else f'{title} · {j:02}',partOf=i-1)
             parts.append(p)
-        if continuous:
+        before=len(marks)
+        if continuous or review and clip.get('members'):
             import fullspan
-            marks.extend(dict(at=max(0,min(n-1,frame(m['t']-data['a'],fps))),title=m['title'])
-                         for m in fullspan.landmarks(proj,data['a'],data['b'],clips[0]))
-        if not marks or not continuous:marks.append(dict(at=base+max(0,min(n-1,frame(data['marker'],fps))),title=title))
+            marks.extend(dict(at=base+max(0,min(n-1,frame(m['t']-data['a'],fps))),title=m['title'])
+                         for m in fullspan.landmarks(proj,data['a'],data['b'],clip))
+        if before==len(marks):marks.append(dict(at=base+max(0,min(n-1,frame(data['marker'],fps))),title=title))
         lines.extend([base/fps+a,min(at/fps,base/fps+b),text] for a,b,text,*_ in data['lines'])
         groups.append(dict(clip=clip,settings=s,data=data,at=base,frames=n,pieces=pieces,shift=shift))
     return dict(title=parts[0]['title'] if len(clips)==1 else ('直播初剪' if review else '精切合集'),

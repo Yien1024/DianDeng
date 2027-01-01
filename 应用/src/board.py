@@ -129,7 +129,10 @@ def context(job,store,d):
     if not owner:return {}
     project=store.load(owner)
     m=project['meta']
-    return dict(meta={k:m.get(k) for k in ('name','duration','width','height','tracks','track','fps','id')},exists=Path(m['path']).is_file(),wave=project.get('wave',[]))
+    posters=[dict(t=float(x['t'])+.16,image=x['image']) for x in project.get('markers',[])
+             if re.fullmatch(r'still_[a-f0-9]{20}_\d+\.jpg',str(x.get('image','')))]
+    return dict(meta={k:m.get(k) for k in ('name','duration','width','height','tracks','track','fps','id')},
+                exists=Path(m['path']).is_file(),wave=project.get('wave',[]),posters=posters)
 def make_plan(job,store,d):
     doc=store.load(d['owner'])
     data=[]
@@ -138,7 +141,7 @@ def make_plan(job,store,d):
         job.check()
         cfg=c.get('settings') or {}
         plan=cut.plan(doc['meta'],c,doc['lines'],cfg,doc.get('quiet',[]),continuous=c.get('continuous') is True)
-        if c.get('continuous') is True:
+        if c.get('continuous') is True or c.get('members'):
             import fullspan
             plan['lamps']=fullspan.landmarks(doc,plan['a'],plan['b'],c)
         data.append(plan)
@@ -155,7 +158,7 @@ def window(job,store,d):
         b=min(dur,a+37)
         with MEDIA_LOCK:
             job.check()
-            v=proxy(job,meta,a,b,store.cache,d.get('compatible',False))
+            v=proxy(job,meta,a,b,store.cache,d.get('compatible',False),windowed=True)
         return dict(file=v['file'],base=v['a'],seconds=v['b']-v['a'],cache=True,original=v['original'])
     if uid.startswith('@bed:'):
         return dict(file=Path(m['path']).name,base=0,seconds=dur,cache=True)
@@ -185,6 +188,39 @@ def loudness(job,store,d):
     peak=re.search(r'Peak:\s*([-\d.]+)\s*dBFS',summary)
     if not val or not peak or float(val[1])<=-69:raise ValueError('这段音频太安静，无法可靠测量响度。')
     return dict(lufs=float(val[1]),peak=float(peak[1]))
+def pcm_peaks(job,m,a,sec,step):
+    """Direct, bounded PCM reads for the WAVs we produce. Preserve stereo transients."""
+    import wave
+    if m.get('ai')!=0 or Path(m['path']).suffix.lower()!='.wav':return None
+    try:
+        with wave.open(str(m['path']),'rb') as f:
+            rate=f.getframerate();channels=f.getnchannels()
+            if (f.getsampwidth()!=2 or channels not in (1,2) or f.getcomptype()!='NONE'
+                    or not 8000<=rate<=96000 or rate%80):return None
+            start=round(rate*a)
+            remaining=min(round(rate*sec),f.getnframes()-start)
+            if remaining<1:return None
+            f.setpos(start)
+            block=rate//80*step
+            chunk=block*channels
+            batch=block*max(1,262144//chunk)
+            rows=[]
+            while remaining>0:
+                job.check()
+                take=min(remaining,batch)
+                data=f.readframes(take)
+                if len(data)!=take*channels*2:return None
+                samples=np.frombuffer(data,'<i2')
+                if len(samples)%chunk:samples=np.pad(samples,(0,(-len(samples))%chunk))
+                samples=samples.reshape(-1,chunk)
+                # Convert before negating to represent -32768 exactly.
+                rows.append(np.maximum(samples.max(1).astype('float32'),-samples.min(1).astype('float32')))
+                remaining-=take
+            return np.concatenate(rows)
+    except (wave.Error,EOFError,OSError):
+        return None
+
+
 def peaks(job,store,d):
     m=source(job,store,d.get('owner'),d['asset'])
     if not m['audio']:return {}
@@ -192,18 +228,22 @@ def peaks(job,store,d):
     a=max(0,math.floor(n(d.get('off'),0,0,m['duration'])))
     sec=min(m['duration']-a,max(5,math.ceil(n(d.get('seconds'),60,.05,14400))+1))
     if sec<.01:return {}
-    tag=hashlib.sha256(str((m['hash'],a,sec,m.get('ai'))).encode()).hexdigest()[:24]
+    tag=hashlib.sha256(str((m['hash'],a,sec,m.get('ai'),'stereo1')).encode()).hexdigest()[:24]
     file=store.cache/('mb_'+tag+'.json')
     with PEAK_LOCK:
         job.check()
         if file.exists():return read_json(file,{})
         step=max(1,math.ceil(sec*80/24000))
-        sr=8000 if sec<1800 else 2000
-        data,_=job.run([*pool.inargs(m,a),'-t',sec,'-map','0:'+str(m['ai']),'-vn','-sn','-ac',1,'-ar',sr,'-f','s16le','pipe:1'],timeout=max(80,sec*2))
-        arr=np.abs(np.frombuffer(data,'<i2').astype('float32'))
-        chunk=sr//80*step
-        arr=np.pad(arr,(0,(-len(arr))%chunk)).reshape(-1,chunk)
-        value=np.clip(100*(arr.max(axis=1)/32768)**.60,0,100).round().astype('int16')
+        level=pcm_peaks(job,m,a,sec,step)
+        if level is None:
+            sr=8000 if sec<1800 else 2000
+            data,_=job.run([*pool.inargs(m,a),'-t',sec,'-map','0:'+str(m['ai']),'-vn','-sn','-ac',1,'-ar',sr,'-f','s16le','pipe:1'],timeout=max(80,sec*2))
+            arr=np.abs(np.frombuffer(data,'<i2').astype('float32'))
+            chunk=sr//80*step
+            arr=np.pad(arr,(0,(-len(arr))%chunk)).reshape(-1,chunk)
+            level=arr.max(axis=1)
+        value=np.clip(100*(level/32768)**.60,0,100).round().astype('int16')
+        job.check()
         info=dict(base=a,hz=80/step,values=value.tolist())
         save_json(file,info)
         return info
@@ -213,9 +253,9 @@ def film(job,store,d):
     if m['kind']!='video':raise ValueError('只有视频可以显示胶片。')
     off=n(d.get('off'),0,0,max(0,m['duration']-.05))
     sec=min(m['duration']-off,n(d.get('seconds'),20,.05,86400))
-    tag=hashlib.sha256(str((m['hash'],off,sec,m['vi'],'film2')).encode()).hexdigest()[:24]
+    count=1 if sec<=.06 else min(int(n(d.get('budget'),24,3,24)),max(3,round(sec/2.5)))
+    tag=hashlib.sha256(str((m['hash'],off,sec,m['vi'],'film3',count)).encode()).hexdigest()[:24]
     name='mb_'+tag+'.jpg';target=store.cache/name
-    count=1 if sec<=.06 else min(24,max(3,round(sec/2.5)))
     if not target.exists():
         tmp=store.cache/(uuid.uuid4().hex+'.jpg')
         try:

@@ -87,7 +87,7 @@ Object.assign(BoardDesk.prototype,{
       (clips.length>1?'<label class="mbCheck"><input type="checkbox" id="mbAudioAll">套用到本轨的 '+clips.length+' 段同源片段</label>':'')+
       '<label class="mbCheck"><input type="checkbox" id="mbAudioLink" checked>跟随原剪点，链接到对应片段</label>'+
       '<label class="mbCheck"><input type="checkbox" id="mbAudioMute" '+(has?'checked':'')+'>新轨先静音，避免与现有声音叠加</label>'+
-      '<p class="subtle">仅使用录制时已保存的音轨。相同入点、时长、位置和速度的录音会自动跳过。'+(tracks.length===1?'这个文件只录了一轨，已混在一起的声音会一起保留。':'')+'</p>'+
+      '<p class="subtle">仅使用录制时已保存的音轨。相同入点、时长、位置和速度的录音会自动跳过。'+(tracks.length===1?'这个文件只录了一轨。要提取说话声与背景，请使用「分离人声」。':'')+'</p>'+
       '<div class="actions"><button class="secondary" data-close>取消</button><button class="primary" id="mbAudioAdd">加入独立音轨</button></div>');
     $('mbAudioAdd').onclick=()=>{
       const picks=list('[data-src-channel]:checked').map(el=>+el.dataset.srcChannel);

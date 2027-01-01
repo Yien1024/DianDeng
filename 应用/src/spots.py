@@ -91,11 +91,20 @@ def signal_features(pcm,duration):
             'median':float(p50),'p95':float(p95)}
 
 
-def scene_features(frames,n):
+def scene_features(frames,n,picture=None):
+    """Score sustained changes on the existing 1 Hz thumbnails. Keep no pixels.
+
+    In long recordings identical consecutive samples can be the same keyframe.
+    Look across repeated samples before calling a one-frame change a flash.
+    """
     scene=np.zeros(n,dtype=np.float32)
     side=np.zeros(n,dtype=np.float32)
     if frames is None or len(frames)<2: return scene,side
     m=min(n,len(frames))
+    if m<2:return scene,side
+    blank=np.zeros(m,dtype=bool)
+    idle=np.zeros(m,dtype=bool)
+    blank[0]=np.mean(frames[0]>19)<.012 or np.mean(frames[0]<240)<.012
     for i in range(1,m,260):
         last=min(m,i+260)
         prev=frames[i-1:last-1].astype(np.int16)
@@ -103,11 +112,37 @@ def scene_features(frames,n):
         delta=np.abs(now-prev)
         center=delta[:,6:60,32:96].mean((1,2))
         edge=np.maximum(delta[:,7:61,1:39].mean((1,2)),delta[:,7:61,89:127].mean((1,2)))
-        scene[i:last]=.72*delta.mean((1,2))+.28*center
+        body=delta[:,5:65,10:118]
+        area=(body>12).mean((1,2))
+        idle[i:last]=(area<.003)&(body.mean((1,2))<.82)
+        blank[i:last]=((now>19).mean((1,2))<.012)|((now<240).mean((1,2))<.012)
+        # Scrolling labels and narrow HUD changes should not dominate a whole shot.
+        scene[i:last]=(.56*delta.mean((1,2))+.44*center)*(.56+.44*np.minimum(area*5,1))
         side[i:last]=np.maximum(0,edge-center*.65)
+    # A -> flat frame -> A and A -> bright overlay -> A are common at scene switches.
+    suppress=blank|np.r_[False,blank[:-1]]
+    changes=np.flatnonzero(~idle)
+    for k,j in zip(changes,changes[1:]):
+        if not k or j-k>2 or min(scene[k],scene[j])<18 or suppress[k]:continue
+        # A repeating action can return to the same pose several times.
+        # Suppress only isolated flashes, never the middle of an action run.
+        threshold=min(scene[k],scene[j])*.55
+        if max(scene[max(0,k-3):k],default=0)>=threshold or max(scene[j+1:j+4],default=0)>=threshold:continue
+        back=np.abs(frames[k-1,::3,::3].astype(np.int16)-frames[j,::3,::3]).mean()
+        if back<min(6,.14*min(scene[k],scene[j])):
+            suppress[k]=suppress[j]=True
+    scene[:m][suppress]=0
+    side[:m][suppress]=0
     for vector,low in [(scene,5),(side,5)]:
         ref=np.percentile(vector,[70,99])
         vector[:]=np.clip((vector-max(low,ref[0]))/max(9,(ref[1]-ref[0])),0,1.3)
+    if picture is not None:
+        def runs(bits,minimum):
+            ends=np.flatnonzero(np.diff(np.r_[0,bits,0].astype('i1')))
+            return [[int(a),int(b)] for a,b in ends.reshape(-1,2) if b-a>=minimum]
+        # Hints for the *outside* of a rough range. Never excise an interior pause.
+        picture.update(blank=runs(blank,3),still=runs(idle&~blank,14),
+                       energy=np.rint(np.clip(.86*scene+.14*side,0,1)*100).astype(int).tolist())
     return scene,side
 
 
@@ -358,6 +393,50 @@ def bounds(parts,focus,duration,first=None,last=None):
     return round(a,3),round(b,3),start,end
 
 
+def period_count(duration):
+    # Only spread long recordings. Time by itself never qualifies an event.
+    return min(12, math.ceil(duration/1200)) if duration>=2400 else 1
+
+
+def credible_event(item):
+    tags=item.get('signals',())
+    points=item.get('pts',0)
+    if item.get('via')=='字幕':
+        return points>=4.8 and (len(tags)>=2 or points>=6.4)
+    return (points>=2.9 and len(tags)>=2) or (points>=3.8 and item.get('chat',0)>=3) or (
+        points>=2.1 and '连续动作' in tags)
+
+
+def spread_ranked(ranked,limit,duration,existing=()):
+    """Protect strong stories outside a noisy stretch. Preserve score order and budget."""
+    kept=ranked[:limit]
+    bins=period_count(duration)
+    if bins==1 or len(ranked)<=limit or limit<2:return kept
+    def band(h):
+        return min(bins-1,max(0,int(h['t']*bins/duration)))
+    counts=Counter(band(m) for m in [*existing,*kept])
+    if len(counts)==bins:return kept
+    # A single late flash or an unrelated filler line should not displace a strong opener.
+    minimum=.44*min(x['pts'] for x in kept)
+    rescued=[]
+    for h in ranked[limit:]:
+        key=band(h)
+        if counts[key] or h['pts']<minimum or not credible_event(h):continue
+        # Extra transcript candidates have been checked against the initial keepers,
+        # but not yet against each other.
+        if any(abs(h['t']-x['t'])<53 or min(h['b'],x['b'])-max(h['a'],x['a'])>=1 or
+               (h.get('_text') and (overlap(h['title'],x['title'])>=.72 or overlap(h['_text'],x.get('_text',''))>=.67))
+               for x in rescued):continue
+        remove=next((i for i in range(len(kept)-1,0,-1) if counts[band(kept[i])]>1),None)
+        if remove is None:break
+        old=kept.pop(remove)
+        counts[band(old)]-=1
+        counts[key]+=1
+        rescued.append(h)
+        if len(counts)==bins or len(rescued)>=max(1,limit//4):break
+    return kept+rescued
+
+
 def pick_spots(parts,sig,scene,side,chats,duration,maximum=None,patterns=None):
     ev=evaluate(parts,sig,scene,side,chats,patterns)
     all_spots=[]
@@ -430,6 +509,8 @@ def pick_spots(parts,sig,scene,side,chats,duration,maximum=None,patterns=None):
         remaining=[h for h in remaining if h is not best and abs(h['t']-best['t'])>=max(13,min(50,duration*.07))
                    and min(h['b'],best['b'])-max(h['a'],best['a'])<1.0
                    and overlap(h['title'],best['title'])<.72 and (not h['_text'] or overlap(h['_text'],best['_text'])<.67)]
+    if len(chosen)==maximum and remaining:
+        chosen=spread_ranked(chosen+remaining,maximum,duration)
     for i,h in enumerate(chosen):
         h.pop('_text',None)
         h['id']='l'+str(int(h['t']*1000))

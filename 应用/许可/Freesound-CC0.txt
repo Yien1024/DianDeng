@@ -1,0 +1,42 @@
+点灯 0.16.0　VUP 切片音效
+
+以下均为 Freesound 上的 CC0 1.0 非音乐拟音。按使用场景节选后做了单声道转换、均衡、电平匹配以及淡入淡出，保存为 48 kHz PCM WAV。
+https://creativecommons.org/publicdomain/zero/1.0/
+
+名称　原始标题 / 作者 / 来源
+敲头　Cartoon Bonk Head Hit / Qvantor
+https://freesound.org/people/Qvantor/sounds/882289/
+
+弹簧问号　Cartoon Boing.wav / reelworldstudio
+https://freesound.org/people/reelworldstudio/sounds/161122/
+
+玻璃心碎　Lightbulb shattering / LukaCafuka
+https://freesound.org/people/LukaCafuka/sounds/753899/
+
+拍桌　Wooden Hit / jackyyang09
+https://freesound.org/people/jackyyang09/sounds/506718/
+
+冷场虫鸣　synth-cricket.wav / guitarguy1985
+https://freesound.org/people/guitarguy1985/sounds/69439/
+
+乌鸦路过　Crow Caw / Jofae
+https://freesound.org/people/Jofae/sounds/361470/
+
+小黄鸭　Rubber Duck / Slothfully_So
+https://freesound.org/people/Slothfully_So/sounds/685067/
+
+一路下滑　Slide Whistle Down / Qvantor
+https://freesound.org/people/Qvantor/sounds/882281/
+
+猫猫插话　Kitten mewing / young baby cat meowing / XxTamisxx
+https://freesound.org/people/XxTamisxx/sounds/735643/
+
+信号中断　TV glitch / humanhasbeenneutralized
+https://freesound.org/people/humanhasbeenneutralized/sounds/534695/
+
+快门定格　Camera Shutter / justamudkip
+https://freesound.org/people/justamudkip/sounds/853598/
+
+掌声　Small Crowd Applause / septalium1
+https://freesound.org/people/septalium1/sounds/583830/
+

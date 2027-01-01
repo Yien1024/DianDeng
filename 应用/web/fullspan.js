@@ -10,7 +10,7 @@ const FullSpan=(()=>{
   const book=()=>info().spans??={};
   const edits=q=>(book()[q.id]??={edits:{},timing:{},extra:[],pins:[],chapterNames:{}});
   const sourceClip=q=>{
-    if(!q?.continuous)return clipById(q.id);
+    if(!q?.continuous)return Rough.subtitles(q,clipById(q.id));
     const e=edits(q),shared=info().transcript;
     return {...e,edits:{...e.edits,...shared?.edits},timing:{...e.timing,...shared?.timing},extra:e.extra||[]}
   };
@@ -46,13 +46,14 @@ const FullSpan=(()=>{
     const p=entry(key),base=pick(key);
     if(!base)return null;
     const e=edits(base),start=e.start??base.a;
-    let a=round(clamp(start,p.lo,Math.max(p.lo,p.hi-p.seconds)));
-    let q={...base,a,b:round(a+p.seconds),origin:a,shifted:Math.abs(a-base.a)>.0005};
+    const length=e.free?clamp(e.length??p.seconds,.5,Math.min(p.hi-p.lo,p.target+120)):p.seconds;
+    let a=round(clamp(start,p.lo,Math.max(p.lo,p.hi-length)));
+    let q={...base,a,b:round(a+length),origin:a,free:!!e.free,shifted:Math.abs(a-base.a)>.0005||Math.abs(length-p.seconds)>.0005};
     const lights=marks(q);
     if(q.shifted){
       const top=lights.slice().sort((u,v)=>v.pts-u.pts)[0];
       q.t=top?.t??a;q.image=top?.image||'';q.title=top?.title||'自定连续选段';
-      q.signals=['已移动范围',lights.length+' 处看点'];q.reason='手动选择起点，保持片长';
+      q.signals=[q.free?'已调整头尾':'已移动范围',lights.length+' 处看点'];q.reason=q.free?'已独立设置起止时间':'手动选择起点，保持片长';
       q.cues=project.lines.filter(x=>x[0]<q.b&&x[1]>a).length
     }
     q.title=e.title||q.title;q.count=lights.length;
@@ -170,17 +171,21 @@ const FullSpan=(()=>{
       inside?'只在 '+clock(p.lo,true)+' 至 '+clock(p.hi,true)+' 内比较。点击「回到初剪」可恢复原来的选段。':
       (q.shifted?'已移动选段，片长保持不变。':'已比较整场 '+durText(p.hi)+' 的 '+p.compared.toLocaleString('zh-CN')+' 个起点。')+'拖动黄色范围可以整段平移。';
     $('scopeDetail').title='逐秒比较 '+p.grid+' 个位置，另检查 '+(p.compared-p.grid)+' 个停顿位置。保留选段内全部画面和原声。';
-    $('narrowMark').hidden=currentScope==='span10'||!inside&&p.seconds<=600;
+    if(q.free){
+      $('scopeDetail').textContent='自由调整 · 拖动两端或使用 I / O，段内画面和原声连续保留。';
+      $('rangeIn').title='仅将入点移到播放头  I';$('rangeOut').title='仅将出点移到播放头  O'
+    }
+    $('narrowMark').hidden=currentScope==='span10'||!inside&&q.b-q.a<=600;
     $('narrowMark').textContent=inside?'回到初剪':'段内细切';
     $('narrowMark').disabled=false;
     $('narrowMark').title=inside?'回到之前的连续初剪范围':'只在这一段里选连续 10 分钟';
-    $('reelTip').textContent=sequenceMode?'当前片段连续播放':'拖动黄色范围平移整段，I / O 设定起止';
+    $('reelTip').textContent=sequenceMode?'当前片段连续播放':'拖黄色范围平移，拖两端单独调整';
     $('labelCount').textContent='1 段';
     $('reelOverview').firstElementChild.textContent=sequenceMode?'连续选段':'整场回放';
     document.querySelector('#rangeLabels .rulerName').textContent=sequenceMode?'选段时间':'原片时间';
     $('trimInfo').textContent='整场 '+durText(project.meta.duration)+'　→　连续 '+clock(chapterLength);
-    $('rangeReset').disabled=!q.shifted;
-    $('rangeIn').disabled=$('rangeOut').disabled=p.hi-p.lo<=p.seconds+.0001;
+    $('rangeReset').disabled=!q.shifted&&!q.free;
+    $('rangeIn').disabled=$('rangeOut').disabled=!q.free&&p.hi-p.lo<=p.seconds+.0001;
     $('rngTiming').innerHTML='<span>'+rangeText(q)+'</span>';
     $('rngTiming').title='在完整原片中的起点和终点，精确到毫秒';
     $('rngEdited').hidden=true;
@@ -200,16 +205,35 @@ const FullSpan=(()=>{
   }
   function shift(start,at,reset=false){
     const p=entry(),q=reelSelected;
-    const a=round(clamp(start,p.lo,Math.max(p.lo,p.hi-p.seconds)));
+    const length=reset?p.seconds:q.b-q.a;
+    const a=round(clamp(start,p.lo,Math.max(p.lo,p.hi-length)));
     pauseReel();
-    if(reset)delete edits(q).start;
+    if(reset){const e=edits(q);delete e.start;delete e.length;delete e.free}
     else edits(q).start=a;
     if(!reset&&Math.abs(start-a)>.01)toast('已对齐可用范围边界，保持片长');
-    refresh(reset?pick().a:clamp(at??a,a,a+p.seconds-.035))
+    refresh(reset?pick().a:clamp(at??a,a,a+length-.035))
+  }
+  function resize(side,t,preview=false){
+    if(!active()||reviewBusy)return;
+    const q=reelSelected,e=edits(q),a=side==='a'?t:q.a,b=side==='b'?t:q.b;
+    if(b-a<.499)return;
+    pauseReel();e.free=true;e.start=a;e.length=round(b-a);
+    refresh(clamp(preview?(side==='a'?a:b-2):reelAt,a,b-.04))
+  }
+  function toggleFree(){
+    if(!active()||reviewBusy)return;
+    const q=reelSelected,e=edits(q),p=entry();
+    pauseReel();
+    e.free=!q.free;
+    if(e.free)e.length=round(q.b-q.a);
+    else{delete e.length;e.start=clamp(q.a,p.lo,p.hi-p.seconds)}
+    const actual=selected();
+    refresh(clamp(reelAt,actual.a,actual.b-.04))
   }
   function trim(side){
     if(!active()||reviewBusy)return;
     if(side==='reset')shift(pick().a,null,true);
+    else if(reelSelected.free)Rough.change(side,reelAt);
     else shift(side==='a'?reelAt:reelAt-entry().seconds,reelAt)
   }
   function rename(name){
@@ -321,5 +345,5 @@ const FullSpan=(()=>{
   $('spanWhy').onclick=explain;
   $('oneSpan').onclick=()=>{if(!reviewBusy&&!is())loadProfile(currentScope==='rough30'?'span30':'span20')};
   $('manySpans').onclick=()=>{if(!reviewBusy&&is())loadProfile(parent()==='span30'?'rough30':'rough20')};
-  return {is,active,load,pick,entry,selected,marks,choose,setModes,listRanges,sourceClip,outgoing,detail,step,trim,shift,rename,pin,board,local,narrow,rangeText,exact}
+  return {is,active,load,pick,entry,selected,marks,choose,setModes,listRanges,sourceClip,outgoing,detail,step,trim,shift,resize,toggleFree,rename,pin,board,local,narrow,rangeText,exact}
 })();

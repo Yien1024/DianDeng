@@ -5,9 +5,9 @@ function mbPage(){
   return '<header id="mMainBar"><button id="mBrand" data-do="exit" title="保存并返回原工作区">'+mark+'<b>点灯</b></button>'+
     [['file','文件'],['edit','编辑'],['media','片段'],['audio','音频'],['line','时间线'],['marks','标记'],['playback','播放'],['view','视图']].map(([k,name])=>button('menu-'+k,'',name)).join('')+button('help','','帮助')+
     '<div class="grow"></div><span id="mOwner"></span><div class="grow"></div><button id="mSaved" data-do="save"></button>'+button('settings','gear','','时间线设置')+'</header>'+
-    '<nav id="mTabs">'+bar([['assets','library','素材库'],['shots','lamp','高光'],['stock','fx','效果'],['plugins','layers','模板与插件','套用剪辑模板或效果插件','','mbPlugins'],['index','list','索引']])+
+    '<nav id="mTabs">'+bar([['assets','library','素材库'],['shots','lamp','高光'],['stock','fx','效果'],['vup','fx','VUP 素材','透明动效、表情、转场和梗音效','','mbVup'],['plugins','layers','模板与插件','套用剪辑模板或效果插件','','mbPlugins'],['index','list','索引']])+
     '<div class="grow"></div><button id="mName" data-do="projects" title="打开、新建或切换时间线">'+ic('multi')+'<b></b><i></i></button><div class="grow"></div>'+
-    bar([['mixer','mixer','混音器'],['inspector','inspect','检查器'],null,['exchange','send','接剪','跨软件接剪 · PR、达芬奇、剪映、必剪　 Ctrl+Shift+E','', 'mbExchange'],['export','rocket','交付','导出视频、分轨音频或剪辑工程','main']])+'</nav>'+
+    bar([['splitSpeech','wave','分离人声','分离原声或切换已分离的两轨','','mbSpeech'],['mixer','mixer','混音器'],['inspector','inspect','检查器'],null,['exchange','send','接剪','跨软件接剪 · PR、达芬奇、剪映、必剪　 Ctrl+Shift+E','', 'mbExchange'],['export','rocket','交付','导出视频、分轨音频或剪辑工程','main']])+'</nav>'+
     '<div id="mUpper"><section id="mLeft"><div id="mPool"></div><div id="mShelf" hidden></div><div class="mSizer" id="mLeftResize"></div></section>'+
     '<section id="mViewer"><div class="mbRow mbHeader">'+button('viewFit','fit','','窗口适配 · 双击画面切换专注预览')+'<span id="mFormat"></span><div class="grow"></div><span id="mMonitorName">时间线监看</span><div class="grow"></div>'+
     bar([['guides','grid','','标题安全框'],['expand','expandView','','专注预览　Ctrl+F'],['monitorMenu','more','','监看选项']])+'</div>'+
@@ -119,7 +119,7 @@ class BoardDesk{
     this.selected.clear();this.focus=null;this.trackId=(b.track('v1')||b.lanes('video').at(-1)).id;
     this.pos=clamp(doc.cursor||0,0,b.duration);this.pick='';this.targetBus=false;
     this.controls.direct=false;this.controls.colorOpen=false;this.controls.mode='';
-    this.rail.pcm.clear();this.rail.tiles.clear();this.rail.queued=[];this.rail.zoom=0;
+    this.rail.resetMedia();this.rail.zoom=0;
     this.rangeHead=this.rangeTail=null;this.tool='select';this.ripple=false;this.clipboard=null;this.sourceRange={};
     this.player.loop=false;this.player.sound.mute=false;
     this.audioBeds={};this.hotFilter='';this.indexFilter='';this.active=true;
@@ -137,7 +137,7 @@ class BoardDesk{
     if(!this.active)return;
     this.pause();await this.save();
     await request('boardFocus',{id:''});this.active=false;
-    this.player.reset(true);Library.menuClose();this.rail.queued=[];
+    this.player.reset(true);Library.menuClose();this.rail.resetMedia();
     this.root.hidden=true;document.body.classList.remove('inDesk');
     $('leftPanel').append($('assetPanel'));$('assetPanel').hidden=!this.wasOpen;$('closeAsset').title='返回高光';
     if(where==='home'||where==='goMedia'){await showHome();if(where==='goMedia')Library.manage(true);return}

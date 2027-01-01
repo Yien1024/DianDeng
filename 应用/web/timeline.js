@@ -13,7 +13,27 @@ function paintCanvas(el){
   let g=el.getContext('2d');g.setTransform(el.width/w,0,0,el.height/h,0,0);g.clearRect(0,0,w,h);
   return {g,w,h}
 }
+let longFilm=null;
+function requestLongFilm(value){
+  if(!clip||!project||value.a<=clip.a&&value.b>=clip.b){longFilm=null;return}
+  const stamp=[currentKey(),clip.id,clip.a,clip.b].join('|');
+  if(longFilm?.stamp===stamp)return;
+  if(longFilm?.request)cancel(longFilm.request);
+  const n=Math.max(5,Math.min(16,Math.ceil((clip.b-clip.a)/9)));
+  const row=longFilm={stamp,a:clip.a,b:clip.b,photos:[]};
+  const clips=Array.from({length:n},(_,i)=>({id:String(i),t:row.a+(row.b-row.a)*(i+.5)/n}));
+  const req=request('posters',{key:currentKey(),clips});row.request=req.reqId;
+  req.then(items=>{
+    if(longFilm!==row)return;
+    row.photos=items.map(it=>{
+      const img=new Image();img.onload=()=>{if(longFilm===row&&!reviewActive)drawTrim()};
+      if(it.image)img.src=media(it.image);
+      return img
+    })
+  }).catch(()=>{}).finally(()=>{row.request=null})
+}
 function requestStrip(value,token){
+  requestLongFilm(value);
   if(sheet?.srcName===value.file){drawTrim();return}
   sheet=null;cancel(sheetReq);
   let pending=request('strip',{key:currentKey(),source:value});sheetReq=pending.reqId;
@@ -211,8 +231,16 @@ function drawTrim(){
     let cap=ht>32?15:11,ph=ht-cap,tw=Math.max(14,Math.ceil(ph*16/9));
     if(ph>=9&&ww>=5){
       g.fillStyle='#3981ab';g.fillRect(x,y,ww,ph);
-      if(sheet&&sheet.a<=right&&sheet.b>=left){
+      if(sheet&&sheet.a<=right&&sheet.b>=left||longFilm?.photos?.length){
         let thumb=(t,x0)=>{
+          if(!sheet||t<sheet.a||t>sheet.b){
+            if(longFilm?.photos.length){
+              const k=clamp(Math.floor((t-longFilm.a)/(longFilm.b-longFilm.a)*longFilm.photos.length),0,longFilm.photos.length-1);
+              const im=longFilm.photos[k];
+              if(im?.naturalWidth)g.drawImage(im,x0,y,tw,ph)
+            }
+            return
+          }
           let i=clamp(Math.floor((t-sheet.a)/(sheet.b-sheet.a)*sheet.n),0,sheet.n-1),sw=sheet.img.naturalWidth/sheet.n;
           g.drawImage(sheet.img,i*sw,0,sw,sheet.img.naturalHeight,x0,y,tw,ph)
         };

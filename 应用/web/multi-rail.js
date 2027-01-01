@@ -1,10 +1,57 @@
 'use strict';
 const mbColors={video:'#356897',audio:'#30785f',title:'#9c7547',fx:'#704984'};
 const mbFmt=(f,fps)=>{f=Math.max(0,Math.round(f));return clock(Math.floor(f/fps),true)+':'+pad(f%fps)};
+// A slow stream of video seeks must never sit in front of a dialogue waveform.
+// One in-flight job per lane. Only keep queued work that is still on screen.
+class RailMediaQueue {
+  constructor(cache,notify,stop,limit=128){
+    this.cache=cache;this.notify=notify;this.stop=stop;this.limit=limit;
+    this.wanted=new Set();this.pending=new Map();this.current=null
+  }
+  begin(){this.wanted.clear()}
+  need(key,run){
+    this.wanted.add(key);
+    if(!this.cache.has(key)&&!this.pending.has(key)&&this.current?.key!==key)
+      this.pending.set(key,{key,run});
+    return this.cache.get(key)
+  }
+  flush(){
+    for(const key of this.pending.keys())if(!this.wanted.has(key))this.pending.delete(key);
+    if(this.current&&!this.wanted.has(this.current.key))this.abort();
+    if(this.cache.size>this.limit)for(const key of this.cache.keys()){
+      if(this.cache.size<=this.limit)break;
+      if(!this.wanted.has(key))this.cache.delete(key)
+    }
+    this.pump()
+  }
+  abort(){
+    const task=this.current;this.current=null;
+    if(task?.reqId)this.stop(task.reqId)
+  }
+  reset(){this.abort();this.cache.clear();this.pending.clear();this.wanted.clear()}
+  async pump(){
+    if(this.current)return;
+    while(this.pending.size){
+      const task=this.pending.values().next().value;
+      this.current=task;this.pending.delete(task.key);
+      let value=false;
+      try{value=await task.run(task)}catch{}
+      if(this.current!==task)return;
+      this.current=null;
+      this.cache.set(task.key,value);this.notify()
+    }
+  }
+}
+if(typeof module!=='undefined'&&module.exports)module.exports=RailMediaQueue;
 class BoardRail{
   constructor(app){
     this.app=app;this.root=$('mSheet');this.s=$('mSurface');
-    this.zoom=0;this.h=1;this.rows=[];this.pcm=new Map();this.tiles=new Map();this.queued=[];this.working=false;
+    this.zoom=0;this.h=1;this.rows=[];this.pcm=new Map();this.tiles=new Map();
+    const refresh=()=>this.refreshMedia();
+    this.film=new RailMediaQueue(this.tiles,refresh,cancel,64);
+    this.sound=new RailMediaQueue(this.pcm,refresh,cancel,128);
+    this.icons=new RailMediaQueue(new Map(),refresh,cancel,128);
+    this.loaders=[this.sound,this.film,this.icons];
     this.root.onscroll=()=>{
       if(this.paintTask)return;
       this.paintTask=requestAnimationFrame(()=>{this.paintTask=0;this.visible()})
@@ -129,9 +176,11 @@ class BoardRail{
       bank.innerHTML=html
     }
     const nodes=new Map(list('#mLanes [data-cell]').map(x=>[x.dataset.cell,x]));
+    for(const q of this.loaders)q.begin();
     for(let v of shown){
       let node=nodes.get(v.c.id);if(node&&v.m&&!v.compact&&v.w>3)this.drawCell(node,v)
     }
+    for(const q of this.loaders)q.flush();
     this.headline()
   }
   ruler(off){
@@ -182,41 +231,46 @@ class BoardRail{
     if(row.top<this.root.scrollTop+29)this.root.scrollTop=row.top-29;
     else if(row.top+row.h>this.root.scrollTop+this.root.clientHeight-6)this.root.scrollTop=row.top+row.h-this.root.clientHeight+8
   }
-  job(key,fn,cache){
-    if(cache.has(key))return;
-    cache.set(key,null);
-    this.queued.push(async()=>{try{cache.set(key,await fn())}catch{cache.set(key,false)}});
-    this.pump()
+  resetMedia(){
+    clearTimeout(this.queueTimer);this.queueTimer=0;
+    for(const q of this.loaders)q.reset()
   }
-  async pump(){
-    if(this.working)return;
-    this.working=true;
-    while(this.queued.length&&this.app.active){
-      let f=this.queued.shift();await f();
-      if(this.queueTimer)continue;
-      this.queueTimer=setTimeout(()=>{this.queueTimer=0;if(this.app.active&&!this.drag)this.visible()},145)
-    }
-    this.working=false
+  refreshMedia(){
+    if(this.queueTimer)return;
+    this.queueTimer=setTimeout(()=>{
+      this.queueTimer=0;
+      if(this.app.active&&!this.drag)this.visible()
+    },130)
   }
   image(key,url){
-    this.job(key,async()=>{
-      let img=new Image();img.src=url;await img.decode();return {img,n:1}
-    },this.tiles);
-    return this.tiles.get(key)
+    return this.icons.need(key,async()=>{
+      const img=new Image();img.src=url;await img.decode();return {img,n:1}
+    })
   }
   art(c,m,w,skip,total){
     if(!c.freeze&&(m.kind==='image'||m.alpha||c.still||c.len/this.fps<.5))return m.thumb?this.image(m.thumb,Library.urls(m.thumb)):null;
-    let owner=this.b.doc.owner;
+    const owner=this.b.doc.owner;
     const tiny=total<102||c.freeze,len=c.len*c.rate/this.fps;
     const visible=Math.min(len,len*w/total),bucket=Math.max(10,2**Math.ceil(Math.log2(Math.max(1,visible/4))));
     const off=tiny?(c.freeze?c.off:c.off+len*.5):Math.floor(c.off+Math.floor(len*skip/total/bucket)*bucket);
     const seconds=tiny ? .05:Math.min(Math.ceil(len+c.off-off)+1,Math.ceil(visible+bucket*2)+1);
-    const key=[m.hash||owner,c.asset,off,seconds].join('/');
-    this.job(key,async()=>{
-      let f=await request('boardFilm',{owner,asset:c.asset,off,seconds});
-      let img=new Image();img.src=media(f.file);await img.decode();return {...f,img}
-    },this.tiles);
-    return this.tiles.get(key)||(m.thumb?this.image(m.thumb,Library.urls(m.thumb)):null)
+    // Quantize by screen width, so a narrow chapter doesn't decode 24 frames at full resolution.
+    const budget=tiny?1:[3,5,8,12,16,24].find(n=>n*42>=w*seconds/Math.max(.01,visible))||24;
+    const key=[m.hash||owner,c.asset,off,seconds,budget].join('/');
+    const tile=this.film.need(key,async task=>{
+      const req=request('boardFilm',{owner,asset:c.asset,off,seconds,budget});task.reqId=req.reqId;
+      const f=await req;
+      const img=new Image();img.src=media(f.file);await img.decode();return {...f,img}
+    });
+    if(tile)return tile;
+    if(m.thumb)return this.image(m.thumb,Library.urls(m.thumb));
+    if(c.asset==='@main'&&!c.freeze){
+      const a=c.off+len*skip/total,b=a+visible,mid=(a+b)/2;
+      let item;
+      for(const mark of this.app.ctx.posters||[])if(mark.t>=a&&mark.t<=b&&(!item||Math.abs(mid-mark.t)<Math.abs(mid-item.t)))item=mark;
+      if(item)return this.image(item.image,media(item.image))
+    }
+    return null
   }
   samples(c,m,w,skip,total){
     const owner=this.b.doc.owner,len=c.len*c.rate/this.fps,visible=Math.min(len,len*w/total);
@@ -225,8 +279,10 @@ class BoardRail{
     const seconds=c.loop?m.duration:Math.min(Math.ceil(len+c.off-off)+1,Math.ceil(visible+bucket*2)+1);
     if(c.asset==='@main'&&this.app.ctx.wave?.length&&this.px*this.fps<24)return {base:0,hz:10,values:this.app.ctx.wave};
     let key=[owner,m.hash,c.asset,off,seconds].join('/');
-    this.job(key,()=>request('boardPeaks',{owner,asset:c.asset,off,seconds}),this.pcm);
-    return this.pcm.get(key)||(c.asset==='@main'&&this.app.ctx.wave?.length?{base:0,hz:10,values:this.app.ctx.wave}:null)
+    const data=this.sound.need(key,task=>{
+      const req=request('boardPeaks',{owner,asset:c.asset,off,seconds});task.reqId=req.reqId;return req
+    });
+    return data||(c.asset==='@main'&&this.app.ctx.wave?.length?{base:0,hz:10,values:this.app.ctx.wave}:null)
   }
   drawCell(node,v){
     let {c,m,type,w,skip,total,on,h}=v;

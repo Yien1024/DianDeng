@@ -12,7 +12,7 @@ from cut import write_srt,geometry,plan
 
 FPS=30
 VERSION='DD1.'
-STAGES={'rough30':'初剪','rough20':'初剪','fine10':'细切','auto':'自选','received':'交接','continuous':'连续选段'}
+STAGES={'rough30':'初剪','rough20':'初剪','fine10':'细切','auto':'自选','received':'交接','continuous':'连续选段','scan':'全场速看'}
 def units(t):return int(math.floor(float(t)*FPS+.500001))
 def ms(t):return int(round(float(t)*1000))
 
@@ -48,7 +48,28 @@ def restore_listing(info,duration):
                 reason=name,signals=['原片章节','可继续剪辑'],pts=max(0,min(30,points/100)),via='章节',
                 rank=j,chat=0,at=-1,origin=orig/1000,core=[core0,core1]))
         if abs(end/FPS-duration)>.12:return None
-        return {'stage':stage,'items':rows}
+        # Optional secondary lamps live outside the DD1 item tuple. Older
+        # readers can ignore this table and still recover every chapter.
+        secondary=[]
+        cues=data.get('lamps',[])
+        if not isinstance(cues,list) or len(cues)>150:return None
+        for j,(chapter,peak,left,right,points,kind,title) in enumerate(cues,1):
+            if any(type(x)!=int for x in (chapter,peak,left,right,points)):return None
+            if not 0<=chapter<len(rows) or not isinstance(kind,str) or not isinstance(title,str):return None
+            parent=rows[chapter];a=parent['a'];b=parent['b']
+            if not 0<=left<=peak<=right<=ms(b-a)+2:return None
+            t=round(min(b-.01,a+peak/1000),3)
+            lo=round(max(a,min(t,a+left/1000)),3)
+            hi=round(min(b,max(t,a+right/1000)),3)
+            if hi-lo<.42:continue
+            key=f's{j:03}'
+            parent.setdefault('members',[parent['id']]).append(key)
+            label=short(title,42) or '段内看点'
+            secondary.append(dict(id=key,subOf=parent['id'],a=lo,b=hi,t=t,title=label,
+                core=[lo,hi],kind=short(kind,8) or '交接',setup='',reason=label,
+                signals=['段内看点','可继续剪辑'],pts=max(0,min(30,points/100)),via='章节',
+                rank=len(rows)+j,chat=0,at=-1,origin=round(parent['origin']+lo-a,3)))
+        return {'stage':stage,'items':rows,'lamps':secondary}
     except (KeyError,IndexError,ValueError,AttributeError,UnicodeError,OverflowError,TypeError,RecursionError):
         return None
 
@@ -75,7 +96,17 @@ def outline(project,clips):
         core1=max(core0,min(fsecs,core1-a))
         title=short(c.get('title',orig.get('title','')),42) or f'标记 {len(rows)+1}'
         info=[frames,ms(max(0.,base)),ms(t-a),ms(core0),ms(core1),round(100*float(orig.get('pts',0))),short(orig.get('kind','高光'),8),title]
-        rows.append(dict(a=a,b=b,n=frames,offset=old,meta=info,title=title))
+        lamps=[]
+        for uid in dict.fromkeys(c.get('members') or orig.get('members') or []):
+            m=source.get(uid)
+            if not m or uid==orig.get('id') or not a<=m['t']<b:continue
+            lo,hi=m.get('core',[m['a'],m['b']])
+            peak=max(0,min(m['t']-a,fsecs-.01))
+            lo=max(0,min(peak,lo-a));hi=min(fsecs,max(peak,hi-a))
+            if hi-lo<.42:continue
+            name=(c.get('chapterNames') or {}).get(uid,m.get('title',''))
+            lamps.append([ms(peak),ms(lo),ms(hi),round(100*float(m.get('pts',0))),short(m.get('kind',''),8),short(name,42)])
+        rows.append(dict(a=a,b=b,n=frames,offset=old,meta=info,title=title,lamps=lamps))
         # Carry text corrections but do not bake captions, music, crops or later cuts into the handoff.
         inputs={k:c[k] for k in ('edits','timing','extra') if c.get(k)}
         data=plan(meta,dict(a=a,b=b,t=t,**inputs),project['lines'],{},())
@@ -89,7 +120,10 @@ def outline(project,clips):
     return rows,captions,clock
 
 def metadata(rows,stage):
-    pack=json.dumps(dict(stage=stage,items=[row['meta'] for row in rows]),ensure_ascii=False,separators=(',',':')).encode()
+    payload=dict(stage=stage,items=[row['meta'] for row in rows])
+    lights=[[i,*x] for i,row in enumerate(rows) for x in row.get('lamps',[])]
+    if lights:payload['lamps']=lights
+    pack=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode()
     code=VERSION+base64.urlsafe_b64encode(pack).decode()
     text=[';FFMETADATA1',f'title=点灯 · {STAGES[stage]} · {len(rows)} 个章节','dd_review='+code]
     for i,row in enumerate(rows,1):
@@ -111,6 +145,47 @@ def render_one(job,meta,span,wh,dest,notify,quick=False):
            '-crf',20 if quick else 18,'-r',FPS,'-g',60,'-video_track_timescale',30000,'-pix_fmt','yuv420p',dest]
     job.run(args,seconds=dur,timeout=max(140,dur*12),progress=notify)
 
+def scratch_for(destination,needed):
+    """Only stage on another fixed local drive when the chosen folder is tight."""
+    free=shutil.disk_usage(destination).free
+    if free>=needed:return destination
+    if free>=(needed-120*1024**2)/2.6+96*1024**2:
+        try:
+            scratch=Path(tempfile.gettempdir()).resolve()
+            if os.name=='nt' and scratch.drive!=destination.drive and not str(scratch).startswith('\\\\'):
+                import ctypes
+                if (ctypes.windll.kernel32.GetDriveTypeW(str(scratch.anchor))==3 and
+                        shutil.disk_usage(scratch).free>=needed+256*1024**2):
+                    return scratch
+        except (OSError,AttributeError):pass
+    raise OSError(f'本次导出预计需要约 {needed/1024**3:.1f} GB 可用空间，请换个位置。')
+
+
+def publish_video(job,source,path,copy=False):
+    """Only a complete, verified file becomes visible at the final path."""
+    job.check()
+    if path.exists():raise FileExistsError('交接文件已存在。')
+    if not copy:
+        source.rename(path)
+        return
+    size=source.stat().st_size
+    if shutil.disk_usage(path.parent).free<size+48*1024**2:
+        raise OSError(f'成片需要 {size/1024**2:.0f} MB，目标磁盘空间不足。请换一个位置。')
+    with tempfile.TemporaryDirectory(dir=path.parent,prefix='.saving_') as tmp:
+        partial=Path(tmp)/'complete.mp4'
+        with source.open('rb') as src,partial.open('xb') as dest:
+            while True:
+                job.check()
+                data=src.read(4*1024**2)
+                if not data:break
+                dest.write(data)
+                job.report(.995+.004*min(1.,src.tell()/max(size,1)),'正在保存交接视频')
+        if partial.stat().st_size!=size:raise OSError('拷贝视频没有完成，请检查磁盘空间。')
+        job.check()
+        if path.exists():raise FileExistsError('交接文件已存在。')
+        partial.rename(path)
+
+
 def export_handoff(job,project,clips,settings,destination):
     meta=project['meta']
     if settings.get('profile') in ('span20','span30','span10','inside10'):
@@ -123,11 +198,17 @@ def export_handoff(job,project,clips,settings,destination):
     wh=geometry(meta,settings,False)
     filename=f'点灯_{STAGES[stage]}_{len(rows)}章.mp4'
     path=destination/filename
-    if path.exists():raise FileExistsError('交接文件已存在。')
+    companion=None
+    if stage=='scan' and settings.get('reviewPage') is True:
+        from reviewpage import render
+        companion=render(meta['id'],filename,clips,rows,lines,FPS)
+    sheet=path.with_suffix('.html')
+    if path.exists() or (companion and sheet.exists()):raise FileExistsError('交接文件已存在。')
     needed=int(duration*(.50 if wh[1]<=720 else 1.15)*1024**2*2.6)+120*1024**2
-    if shutil.disk_usage(destination).free<needed:
-        raise OSError(f'本次导出预计需要至少 {needed/1024**3:.1f} GB 可用空间，请换个位置。')
-    with tempfile.TemporaryDirectory(dir=destination,prefix='.review_') as tmp:
+    scratch=scratch_for(destination,needed)
+    if scratch!=destination:
+        job.report(0,'工作空间不足，使用本机临时目录合并','完成后只在选定位置保留交接视频。')
+    with tempfile.TemporaryDirectory(dir=scratch,prefix='.review_') as tmp:
         folder=Path(tmp)
         (folder/'chapters.txt').write_text(metadata(rows,stage),encoding='utf8')
         text=['ffconcat version 1.0']
@@ -152,12 +233,21 @@ def export_handoff(job,project,clips,settings,destination):
         result=probe(job,folder/'joined.mp4')
         if (result['width'],result['height'])!=wh or abs(result['duration']-duration)>.09 or bool(result['tracks'])!=bool(meta['tracks']):
             raise ValueError('交接文件的画面、声音或时长与片段不符，请重试。')
-        if not result.get('handoff') or len(result['handoff']['items'])!=len(rows) or (lines and not result['subtracks']):
+        if (not result.get('handoff') or len(result['handoff']['items'])!=len(rows)
+                or len(result['handoff'].get('lamps',[]))!=sum(len(r['lamps']) for r in rows)
+                or (lines and not result['subtracks'])):
             raise ValueError('没有通过章节与字幕检查，未写出交接文件。')
         job.check()
-        (folder/'joined.mp4').rename(path)
+        if companion:
+            with tempfile.TemporaryDirectory(dir=destination,prefix='.sheet_') as staging:
+                page=Path(staging)/'review.html'
+                page.write_text(companion,encoding='utf8',newline='\n')
+                publish_video(job,folder/'joined.mp4',path,scratch!=destination)
+                page.rename(sheet)
+        else:
+            publish_video(job,folder/'joined.mp4',path,scratch!=destination)
     job.report(1,'交接视频已完成')
-    return [str(path)]
+    return [str(path)]+([str(sheet)] if companion else [])
 
 def chapter_rows(project,clip,data):
     """Navigation only. Never feed these boundaries back into FFmpeg's source input."""
@@ -204,7 +294,8 @@ def export_continuous(job,project,clips,settings,destination):
     if len(clips)!=1:raise ValueError('连续选段每次只导出一段。')
     clip=clips[0];meta=project['meta']
     data=plan(meta,clip,project['lines'],{},continuous=True)
-    if data['duration']>fullspan.LENGTHS[settings['profile']]+.001:raise ValueError('选段超出所选时长。')
+    extra=120 if clip.get('free') is True else 0
+    if data['duration']>fullspan.LENGTHS[settings['profile']]+extra+.001:raise ValueError('选段超出所选时长和手动留边。')
     a,b=data['a'],data['b'];total=units(data['duration']);duration=total/FPS
     rows=chapter_rows(project,clip,data)
     lines=[[s,min(e,duration),text] for s,e,text,*_ in data['lines'] if min(e,duration)-s>=.05]

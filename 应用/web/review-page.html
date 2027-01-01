@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-%%HASH%%';style-src 'unsafe-inline';media-src 'self' file: blob:;img-src data:;base-uri 'none';form-action 'none';connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>点灯 · 离线审片</title>
+<style>%%STYLE%%</style>
+</head>
+<body>
+<header>
+<div id="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c0-5-5-5-5-11a9 9 0 1 1 18 0c0 6-5 6-5 11ZM12 26h8m-6 4h4"/><path fill="currentColor" stroke="none" d="M13 7l8 5-8 5z"/></svg>点灯</div>
+<span class="crumb">离线审片</span><span id="summary"></span><span class="spacer"></span>
+<span id="progress"></span><button class="primary" id="send" disabled>传回选段</button>
+</header>
+<main>
+<aside>
+<div class="filters">
+<div id="tabs" aria-label="筛选章节"><button data-mode="all" aria-pressed="true">全部</button><button data-mode="todo">待看</button><button data-mode="keep">想剪</button><button data-mode="skip">跳过</button></div>
+<label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="find" placeholder="搜章名、台词或原片时间" aria-label="搜索章节" maxlength="100"><small id="found"></small></label>
+</div>
+<div id="list" aria-label="速看章节"></div>
+<footer id="foot">选段保存在此浏览器</footer>
+</aside>
+<section>
+<div class="heading"><span id="number"></span><h1 id="title"></h1><span id="origin"></span></div>
+<div class="stage" id="stage">
+<video id="player" preload="metadata" playsinline disablepictureinpicture aria-label="速看视频"></video>
+<div id="cap" hidden></div>
+<button id="bigPlay" aria-label="播放"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3v18l14-9z"/></svg></button>
+<div id="notice" hidden><b id="noticeTitle">请把 MP4 和审片页放在同一个文件夹</b><span id="fileName"></span><label class="button">选择配套 MP4<input id="local" type="file" accept="video/mp4,.mp4" hidden></label></div>
+</div>
+<div class="bar">
+<div id="ticks" aria-label="点击跳到任一章"></div>
+<input type="range" min="0" max="1" value="0" id="scrub" step=".01" aria-label="视频进度">
+</div>
+<div class="transport">
+<button id="prev" title="上一章　←" aria-label="上一章"><svg viewBox="0 0 24 24"><path d="M6 4H4v16h2zm14 0L8 12l12 8z"/></svg></button>
+<button id="play" title="播放 / 暂停　空格" aria-label="播放"><svg viewBox="0 0 24 24"><path id="playShape" d="M6 3v18l14-9z"/></svg></button>
+<button id="next" title="下一章　→" aria-label="下一章"><svg viewBox="0 0 24 24"><path d="M18 4h2v16h-2zM4 4l12 8-12 8z"/></svg></button>
+<time><b id="elapsed"></b> / <span id="total"></span></time>
+<div class="spacer"></div>
+<button id="lamp" title="跳到本章看点前一秒">看点</button>
+<button id="mute" title="静音 / 恢复声音">有声</button>
+<select id="rate" aria-label="播放速度"><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select>
+<button id="cc" aria-pressed="true" title="显示或隐藏字幕">CC</button>
+<button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zm5 11h2v7h-7v-2h5zm-16 0h2v5h5v2H3z"/></svg></button>
+</div>
+<div class="actions">
+<label><input type="checkbox" id="auto" checked>连播</label>
+<span id="hint">左右键换章，空格播放或暂停</span><div class="spacer"></div>
+<button id="reset">重置本章</button><button id="skip">跳过 <kbd>2</kbd></button><button id="keep">想剪 <kbd>1</kbd></button>
+</div>
+</section>
+</main>
+<dialog id="share">
+<h2>把判断传回点灯</h2>
+<p id="chosen"></p>
+<p>把下面的文字发给剪辑师。对方在同一场回放的「全场速看」中点「接收选段」，粘贴并核对。只传判断和时间码，无需发送原片。</p>
+<textarea id="feedback" spellcheck="false" readonly aria-label="选段文字"></textarea>
+<div class="row"><button id="dismiss">关闭</button><div class="spacer"></div><button id="download">保存文本</button><button id="copy" class="primary">复制选段</button></div>
+</dialog>
+<script type="application/octet-stream" id="data">%%DATA%%</script>
+<script>%%SCRIPT%%</script>
+</body>
+</html>

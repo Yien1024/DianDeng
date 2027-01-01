@@ -22,7 +22,7 @@ const Digest=(()=>{
       '<div id="ddSearch" hidden>'+ic('search')+'<input id="ddFind" autocomplete="off" maxlength="80" aria-label="筛选看点" placeholder="搜索看点中的台词、时间或类型"><span id="ddCount"></span></div>'+
       '<div id="ddRows"></div>'+
       '<div class="ddFoot"><span id="ddNotice">'+(d.total?'从全场字幕与标记中提取'+(d.corrected?'，含已改字幕':''):'按原片标记整理，未生成台词')+'。'+(available?'点击时间回看原片。':'原片暂时离线。')+'</span>'+
-      '<button id="ddSave">'+ic('send')+'导出提要</button></div>','ddDialog');
+      '<button id="ddWatch">'+ic('play')+'全场速看</button><button id="ddSave">'+ic('send')+'导出提要</button></div>','ddDialog');
     const paint=()=>{
       const filtered=(full?d.all:top).filter(m=>!full||!term||[m.title,m.reply,m.why,...m.signals,choose(m)].join(' ').toLowerCase().includes(term));
       $('ddTop').classList.toggle('on',!full);$('ddAll').classList.toggle('on',full);
@@ -63,6 +63,8 @@ const Digest=(()=>{
     $('ddTop').onclick=()=>{full=false;paint()};
     $('ddAll').onclick=()=>{full=true;paint();$('ddFind').focus()};
     $('ddFind').oninput=e=>{term=e.target.value.trim().toLowerCase();paint()};
+    $('ddWatch').disabled=!available;
+    $('ddWatch').onclick=()=>{hideModal();Scan.open()};
     $('ddSave').onclick=async()=>{
       const btn=$('ddSave'),notice=$('ddNotice');
       btn.disabled=true;
