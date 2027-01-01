@@ -122,3 +122,45 @@ body.home #scOpen,body:has(#editTools[hidden]) #scOpen,body.inDesk #scOpen{displ
 #scIncomingList small{font-size:12px;color:#bec2cd}
 #scIncomingList .keep{color:#a5e4c9}
 #scIncomingList .conflict{color:#eac179}
+
+/* Full-source tracks. The marker lane and the chart share one time scale. */
+.scanDialog .scLine{display:grid;grid-template-columns:75px minmax(0,1fr) 75px;grid-template-rows:28px calc(var(--scLanes,2) * 17px);height:auto;padding:4px 18px 10px;column-gap:10px;row-gap:1px;line-height:1.2}
+.scLine>span:nth-child(3),#scScale{text-align:right}
+#scLegend,#scScale{display:grid;align-items:center;height:100%;font:11.5px var(--ui);white-space:nowrap}
+#scScale{color:#aaabb5}
+#scChartBox{position:relative;height:100%;min-width:0}
+#scChart{width:100%;height:100%;display:block;cursor:crosshair}
+#scCursor,#scChartBox.scHovering:after{position:absolute;width:1.5px;top:-1px;bottom:0;background:#ffd684;pointer-events:none}
+#scChartBox.scHovering:after{content:"";background:#efefef99;left:var(--scPointer)}
+#scHover{position:absolute;top:calc(100% + 5px);background:#161619;color:#ececf1;font:12px var(--ui);white-space:nowrap;padding:7px 11px;border-radius:4px;border:1px solid #50525c;box-shadow:0 2px 8px #0006;z-index:8;pointer-events:none}
+#scMap .extra.keep:before{height:18px;background:#7ed2b2}
+#scMap .extra.here:before{height:23px;background:#ffdc8f}
+#scFilters [data-sc-filter=find]{color:#ffd98b}
+#scFilters button{padding-inline:2px;min-width:0}
+#scGlobal{flex:none;color:#ffda93;font-size:12px;border-top:1px solid #383940;border-radius:0;min-height:37px}
+#scGlobal:hover{background:#363238}
+.scFind input#scSearch{min-width:0}
+#scFinderInfo{padding:0 14px 10px;font-size:12px;color:#b6b7bf;line-height:1.55;border-bottom:1px solid #34353d}
+#scFinderInfo>div{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0 0 5px}
+#scFinderInfo b{font-weight:500;color:#f2d292}
+#scFinderInfo label{display:flex;gap:4px;align-items:center;cursor:pointer;white-space:nowrap}
+#scFinderInfo label:has(:disabled){opacity:.5}
+#scFinderInfo input{margin:0;accent-color:#e6bd69}
+#scList [data-sc-hit]{min-height:60px}
+.scLabel small{color:#abaeb8;font-size:11.5px;flex:1}
+.scLabel b{overflow-wrap:anywhere}
+#scList #scMore{justify-content:center;color:#ffdf99}
+#scList .scEmpty{padding:20px 15px;font:13px/1.65 var(--ui);color:#b9bac1}
+@media(max-width:1100px),(max-height:740px){
+ .scanDialog .scLine{padding:2px 12px 6px;grid-template-columns:65px minmax(0,1fr) 65px;grid-template-rows:25px calc(var(--scLanes,2) * 14px)}
+ #scLegend,#scScale{font-size:11px}
+ #scFinderInfo{padding-inline:10px;font-size:11.5px}
+ #scFilters{padding:6px 8px 7px}
+ #scGlobal{min-height:32px}
+}
+
+#scListen{color:#f6d38c;flex:none;font-size:12px;line-height:26px;padding:0 7px;border-radius:4px;background:#433b2e}
+#scListen:hover{background:#574835}
+#scList .scReply{display:block;font-size:12px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#aaabb7;margin:3px 0 0}
+.scanDialog mark{color:#ffe19c;background:#82613355;padding:0 1px}
+#scQuote .scSep{color:#82838a}

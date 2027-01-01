@@ -10,7 +10,7 @@ const FullSpan=(()=>{
   const book=()=>info().spans??={};
   const edits=q=>(book()[q.id]??={edits:{},timing:{},extra:[],pins:[],chapterNames:{}});
   const sourceClip=q=>{
-    if(!q?.continuous)return Rough.subtitles(q,clipById(q.id));
+    if(!q?.continuous)return Rough.subtitles(q,clipById(q.id)||(q?.found?{}:null));
     const e=edits(q),shared=info().transcript;
     return {...e,edits:{...e.edits,...shared?.edits},timing:{...e.timing,...shared?.timing},extra:e.extra||[]}
   };

@@ -95,6 +95,10 @@ const ScanCore=(()=>{
     return text.replace(/[\r\n]+/gu,' ').slice(0,60)
   }
   function raw(row,markers){
+    // A manual find has no detector marker. Keep its original time and the
+    // link to corrected subtitles, without serializing the search result list.
+    if(row.found)return {id:row.id,a:row.a,b:row.b,t:row.t,origin:row.a,members:row.members.slice(),
+      title:row.title,kind:'补看',found:true};
     const m=markers.find(x=>x.id===row.id)||row;
     const origin=m.origin!=null?m.origin+row.a-m.a:row.a;
     return {...m,origin:Math.max(0,origin),a:row.a,b:row.b,members:row.members.slice(),title:row.title,t:row.t}
@@ -121,7 +125,7 @@ const ScanCore=(()=>{
         const split=Math.min(prev.b,Math.max(begin,(prev.tail+row.a)*.5));
         prev.b=split;begin=split
       }
-      result.push({a:begin,b:stop,t:row.t,tail:row.b,id:row.id,members:row.members.slice(),title:chapter?.title||row.title})
+      result.push({a:begin,b:stop,t:row.t,tail:row.b,id:row.id,found:row.found,members:row.members.slice(),title:chapter?.title||row.title})
     }
     return result.map(r=>raw({...r,members:[...new Set([...r.members,...project.markers.filter(m=>m.t>=r.a&&m.t<r.b).map(m=>m.id)])]},project.markers))
   }

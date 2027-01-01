@@ -56,6 +56,30 @@ def make_key(meta,opts):
     return hashlib.sha256(sig.encode()).hexdigest()[:20],options
 
 
+def reaction_bins(chat):
+    """Sparse anonymous per-second totals and reaction-word counts, no message data."""
+    _,counts,reactions=chat
+    return [[int(i),int(counts[i]),int(reactions[i])] for i in np.flatnonzero(counts)]
+
+
+def restore_chat(data):
+    """Old projects may only have a total. Reuse the original, unchanged local input."""
+    if 'chatBins' in data or not data.get('chatcount'):return
+    data['chatBins']=[]
+    opts=data.get('options') or {}
+    file=opts.get('chat')
+    if not file or opts.get('mode')=='chapters':return
+    try:
+        meta=data['meta']
+        # The key covers both the media and chat path and modification time.
+        # Never guess which other recording a missing chat log belongs to.
+        if make_key(meta,opts)[0]!=meta['id']:return
+        chat=spots.read_comments(file,meta['duration'])
+        if int(chat[1].sum())==data['chatcount']:data['chatBins']=reaction_bins(chat)
+    except (OSError,ValueError,RuntimeError,KeyError,TypeError):
+        pass  # Preview, transcript and editing remain usable without chat.
+
+
 def standby_spot(duration):
     t=min(duration*.5,15.)
     return {'id':'manual0','t':round(t,3),'a':0.,'b':min(duration,30.),'title':'从这里开始剪','reason':'没有足够明确的信号，点时间轴可以自己标记。',
@@ -130,7 +154,7 @@ class Store:
             recents.append(summary)
         return dict(recent=recents[:25],last=history.get('last',''),voice=self.voice,
                     cache=sum(p.stat().st_size for p in self.cache.glob('*.mp4') if p.is_file())+preview_cache(self.base),
-                    version='0.16.0',stems=available())
+                    version='0.16.1',stems=available())
 
     def remember(self,key):
         with LOCK:
@@ -166,6 +190,7 @@ class Store:
         if 'profiles' not in data or (data['options']['mode']!='chapters' and 'tight20' not in data['profiles']):
             review_titles(data)
             data['profiles']=profiles.build_profiles(data)
+        restore_chat(data)
         fullspan.attach(data)
         data['reviewRef']=reviewpage.reference(key)
         return dict(project=data,state=state,exists=Path(meta['path']).is_file())
@@ -189,6 +214,7 @@ class Store:
              'markers':markers,'wave':sig['amp'],'chatcount':chatcount,'warnings':warnings}
         if options.get('mode')!='chapters':
             if picture:doc['picture']=picture
+            if chatcount and features:doc['chatBins']=reaction_bins(features[3])
             doc['continuity']=fullspan.measure(doc,sig,*(features or ()))
         if draw:
             self.prepare_covers(meta,markers or [standby_spot(meta['duration'])],job)

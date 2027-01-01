@@ -105,4 +105,3 @@ const StemEdit=(()=>{
   return {row,candidates,group,toggle,preflight,install,enableSelection}
 })();
 if(typeof module!=='undefined')module.exports=StemEdit;
-

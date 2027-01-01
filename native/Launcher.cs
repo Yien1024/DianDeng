@@ -17,8 +17,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly:AssemblyTitle("点灯")]
 [assembly:AssemblyDescription("本地直播回放高光与初剪")]
 [assembly:AssemblyProduct("点灯 · 直播切片")]
-[assembly:AssemblyVersion("0.16.0.0")]
-[assembly:AssemblyFileVersion("0.16.0.0")]
+[assembly:AssemblyVersion("0.16.1.0")]
+[assembly:AssemblyFileVersion("0.16.1.0")]
 namespace LightCut {
 static class Desktop {
     [STAThread]

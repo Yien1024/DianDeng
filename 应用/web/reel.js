@@ -231,8 +231,26 @@ function reviewMenu(key){
 function clearReviewFilm(){
   clearTimeout(reviewFilmTimer);cancel(reviewFilmReq);reviewFilmReq=null;reviewFilmKey='';reviewFilm=[]
 }
+// Avoid random seeks for the hidden filmstrip while the screening video is
+// loading from the same, often very large, source. Resume at the user's cursor.
+function suspendReelIO(){
+  if(!reviewActive)return ()=>{};
+  const owner=project;
+  const interrupted=!!reelReq;
+  if(interrupted){
+    reelToken++;cancel(reelReq);reelReq=null;clearTimeout(reelTimer);
+    $('reelWaiting').hidden=true
+  }
+  cancel(reelPrefetch);reelPrefetch=null;reelPreparing='';
+  if(!reviewFilm.length)clearReviewFilm();
+  return ()=>requestAnimationFrame(()=>{
+    if(!reviewActive||project!==owner||!reelSelected||$('scChart'))return;
+    drawReview();
+    if(interrupted&&!reelSource&&!reelReq&&available)fetchReel(reelAt)
+  })
+}
 function requestReelFilm(axis,count){
-  if(!reviewActive||!available)return;
+  if(!reviewActive||!available||$('scChart'))return;
   const coords=Array.from({length:count},(_,i)=>sourceAtReview(axis.lo+(i+.5)/count*axis.span).t);
   const key=currentKey()+'|'+coords.map(t=>Math.round(t*10)).join(',');
   if(reviewFilmKey===key)return;
